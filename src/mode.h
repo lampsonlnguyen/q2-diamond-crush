@@ -6,4 +6,5 @@ typedef struct { Game game; unsigned level,bonus,idle_ms; int action,over; } Ses
 int session_start(Session *s,int action,uint32_t seed);
 void session_tick(Session *s,unsigned ms);
 int session_swap(Session *s,unsigned a,unsigned b,Move *m);
+int session_swap_frames(Session *,unsigned,unsigned,Move *,GameFrame,void *);
 #endif

@@ -7,6 +7,8 @@ check:
 	/tmp/q2-diamond-crush-game-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/mode_test.c src/mode.c src/game.c -o /tmp/q2-diamond-crush-mode-test
 	/tmp/q2-diamond-crush-mode-test
+	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/animation_test.c src/game.c -o /tmp/q2-diamond-crush-animation-test
+	/tmp/q2-diamond-crush-animation-test
 preview:
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
@@ -16,5 +18,5 @@ CC ?= cc
 APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c
 app:
 	mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm
 .PHONY: app

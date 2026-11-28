@@ -12,9 +12,9 @@ void session_tick(Session *s,unsigned ms){
   if(drain>=s->bonus){s->bonus=0;s->over=1;}else s->bonus-=(unsigned)drain;
  }
 }
-int session_swap(Session *s,unsigned a,unsigned b,Move *out){
+int session_swap_frames(Session *s,unsigned a,unsigned b,Move *out,GameFrame frame,void *ctx){
  if(s->over)return 0;
- Move m;int rc=game_swap(&s->game,a,b,&m);
+ Move m;int rc=game_swap_frames(&s->game,a,b,&m,frame,ctx);
  s->idle_ms=0;if(rc!=1)return rc;
  s->game.score+=m.points*(s->level-1);
  unsigned gain=m.removed*220;
@@ -34,3 +34,5 @@ int session_swap(Session *s,unsigned a,unsigned b,Move *out){
  if(out)*out=m;
  return 1;
 }
+
+int session_swap(Session *s,unsigned a,unsigned b,Move *out){return session_swap_frames(s,a,b,out,0,0);}

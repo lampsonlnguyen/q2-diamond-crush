@@ -17,12 +17,25 @@ static int load_plane(Zip *z,const char *name,unsigned id,int x,int y,int w,int 
  backdrop[(y+j)*VIEW_W+x+i]=pal[px[(unsigned)j*ph/h*pw+(unsigned)i*pw/w]];
  free(data);return ok;
 }
+static int phase=-1, progress;
+static unsigned swap_a,swap_b;
+static const uint8_t *clear_mask;
+static const int8_t *fall_offset;
 static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
  const Game *g=&s->game;
  static const uint32_t colors[]={0,0xe13c34,0x49ca58,0x3086e8,0xf3d34a,0xb15ae1,0xef9239,0xe7eff8};
  for(unsigned i=0;i<VIEW_W*VIEW_H;i++)fb[i]=backdrop[i];
+ clip_x0=BX;clip_y0=BY;clip_x1=BX+240;clip_y1=BY+240;
  for(unsigned i=0;i<64;i++){
   int x=BX+(int)(i%8)*CELL+15,y=BY+(int)(i/8)*CELL+15;
+  if(phase==ANIM_CLEAR&&clear_mask[i]&&progress>=2)continue;
+  if(phase==ANIM_FALL)y-=fall_offset[i]*CELL*(6-progress)/6;
+  if((phase==ANIM_SWAP||phase==ANIM_REJECT)&&(i==swap_a||i==swap_b)){
+   unsigned j=i==swap_a?swap_b:swap_a;
+   int p=phase==ANIM_REJECT&&progress>3?6-progress:progress;
+   x+=((int)(j%8)-(int)(i%8))*CELL*p/6;
+   y+=((int)(j/8)-(int)(i/8))*CELL*p/6;
+  }
   unsigned v=g->cell[i]; if(v<1||v>7)continue;
   uint32_t c=colors[v];
   if(v%3==0)disc(x,y,11,c,256);
@@ -30,20 +43,29 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
   else rect(x-10,y-10,21,21,c,256);
   line(x-5,y-5,x+2,y-7,0xffffff,180);
   if(armed&&i==selected)rect_frame(x-14,y-14,28,28,0xffdd44,256);
-  if(i==cursor)rect_frame(x-15,y-15,30,30,armed?0xffdd44:0xffffff,256);
+  if(phase<0&&i==cursor)rect_frame(x-15,y-15,30,30,armed?0xffdd44:0xffffff,256);
  }
+ clip_reset();
  char label[40];snprintf(label,sizeof label,"%llu",(unsigned long long)g->score);
  ui_label("SCORE",52,115,1,0xffffff);ui_label(label,52,130,1,0xffffff);
  ui_label(armed?"SELECT NEIGHBOR":"CENTRE TO SELECT",220,290,1,0xffffff);
  snprintf(label,sizeof label,"LEVEL %u",s->level);ui_label(label,52,158,1,0xffffff);
  rect(40,180,44,8,0x222222,256);rect(40,180,(int)(44u*s->bonus/BONUS_MAX),8,0x55cc77,256);
- if(hints&&s->idle_ms>=HINT_MS&&!s->over&&!armed){unsigned a,b;if(game_hint(g,&a,&b)){
+ if(phase<0&&hints&&s->idle_ms>=HINT_MS&&!s->over&&!armed){unsigned a,b;if(game_hint(g,&a,&b)){
  int x=BX+(int)(a%8)*CELL+15,y=BY+(int)(a/8)*CELL+15;
  int u=BX+(int)(b%8)*CELL+15,v=BY+(int)(b/8)*CELL+15;
  rect_frame(x-14,y-14,28,28,0x66ffff,256);line(x,y,u,v,0x66ffff,256);
  }}
  if(s->over)ui_label("GAME OVER - CENTRE FOR MENU",187,20,1,0xffffff);
  present(fb);
+}
+static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t offset[64],unsigned a,unsigned b,void *ctx){
+ Session preview=*(Session *)ctx;preview.game=*g;
+ phase=kind;swap_a=a;swap_b=b;clear_mask=mask;fall_offset=offset;
+ for(progress=0;progress<=6&&!quit_asked();progress++){
+  render(&preview,64,0,64,0);sleep_us(18000);
+ }
+ phase=-1;clear_mask=0;fall_offset=0;
 }
 static void menu_draw(int item,int hints,int pause){
  fill(0x111c31);ui_label(pause?"PAUSED":"BEJEWELED",187,45,3,0xffffff);
@@ -93,7 +115,7 @@ int game_main(void){
     if(b==K_NEXT)cursor=(cursor+1)%64;
     dirty=1;
    }
-   if(choose){if(armed){session_swap(&s,selected,cursor,0);armed=0;}else{selected=cursor;armed=1;}dirty=1;}
+   if(choose){if(armed){session_swap_frames(&s,selected,cursor,0,animate,&s);last=now_us();armed=0;}else{selected=cursor;armed=1;}dirty=1;}
   }
   if(dirty&&!help){if(menu)menu_draw(item,hints,pause);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now;}
   sleep_us(15000);

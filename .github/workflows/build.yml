@@ -1,8 +1,8 @@
-name: Resource tests
+name: Native build and tests
 on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - run: make check
+      - run: make check && make app && make preview

@@ -8,4 +8,7 @@ int game_init(Game *g,uint32_t seed);
 int game_hint(const Game *g,unsigned *a,unsigned *b);
 int game_swap(Game *g,unsigned a,unsigned b,Move *out);
 unsigned game_matches(const Game *g,uint8_t mask[64],unsigned *base);
+enum { ANIM_SWAP, ANIM_CLEAR, ANIM_FALL, ANIM_REJECT };
+typedef void (*GameFrame)(const Game *, int phase, const uint8_t mask[64], const int8_t offset[64], unsigned a, unsigned b, void *);
+int game_swap_frames(Game *,unsigned,unsigned,Move *,GameFrame,void *);
 #endif

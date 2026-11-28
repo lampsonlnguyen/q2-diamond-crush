@@ -34,6 +34,10 @@ void logf_(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void ui_label(const char *s,int cx,int y,int scale,uint32_t color);
 void message(const char *title, const char *body); /* a full-screen note, with the platform's own font */
 const char *app_dir(void);
+int platform_volume(void);
+int platform_volume_request(unsigned level);
+int platform_dim(void);
+int platform_dim_set(int dim);
 
 /* ---------------------------------------------------------------------------------------------
  * sound.c: 8-bit unsigned sounds mixed onto Q2 Pod's output */
@@ -43,6 +47,7 @@ typedef struct {
 } Sound;
 void snd_start(const char *device, const char *volume);
 void snd_shutdown(void);
+void snd_system_volume(const char *arg);
 int snd_play(const Sound *s, int vol, int pan, int loop); /* vol 0-256, pan -256..256; a channel or -1 */
 void snd_set(int ch, int vol, int pan);
 void snd_stop(int ch);

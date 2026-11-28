@@ -173,7 +173,7 @@ static void *mixer(void *unused) {
         pthread_mutex_lock(&lock);
         mix(buf, CHUNK);
         pthread_mutex_unlock(&lock);
-        int gain = snd.gain, mono = snd.mono_on && *snd.mono_on, swap = snd.swap_on && *snd.swap_on;
+        int gain = __atomic_load_n(&snd.gain,__ATOMIC_RELAXED), mono = snd.mono_on && *snd.mono_on, swap = snd.swap_on && *snd.swap_on;
         for (unsigned i = 0; i < 2 * CHUNK; i += 2) {
             int l = buf[i] * gain >> 16, r = buf[i + 1] * gain >> 16;
             if (mono) l = r = (l + r) >> 1;
@@ -197,6 +197,7 @@ void snd_start(const char *device, const char *volume) {
     snd.running = !pthread_create(&snd.thread, 0, mixer, 0);
 }
 
+void snd_system_volume(const char *arg){__atomic_store_n(&snd.gain,gain_for(arg),__ATOMIC_RELAXED);}
 int snd_on(void) { return snd.running; }
 int snd_active(int c) {
  if(c<0||c>=CHANNELS)return 0;

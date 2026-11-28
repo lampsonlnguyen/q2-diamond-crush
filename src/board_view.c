@@ -297,14 +297,18 @@ static void splash_finish(void){
  title_unload();title_ready=0;
 }
 enum { MENU_MAIN=0, MENU_PAUSE, MENU_VOLUME, MENU_OPTIONS };
-enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BACK };
+enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BRIGHTNESS, ACT_MASTER_VOLUME, ACT_BACK };
 typedef struct { const char *label; int action; } MenuEntry;
 static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  unsigned n=0;
  #define ADD(label_,action_) do { e[n++]=(MenuEntry){label_,action_}; } while(0)
- static char vol[32],track[32];
- snprintf(vol,sizeof vol,"Effects: %u%%",effects*100/256);
- snprintf(track,sizeof track,"Music: %u%%",music*100/256);
+ static char vol[40],track[40],master[40],bright[40];
+ snprintf(vol,sizeof vol,"Set Effects Volume: %u%%",effects*100/256);
+ snprintf(track,sizeof track,"Game Music: %s",music?"On":"Off");
+ int sysvol=platform_volume();
+ if(sysvol>=0)snprintf(master,sizeof master,"Volume: %d%%",sysvol);
+ else snprintf(master,sizeof master,"Volume: System");
+ snprintf(bright,sizeof bright,"Brightness: %s",platform_dim()?"Minimum":"System");
  if(page==MENU_MAIN){
   if(active)ADD("Continue Game",ACT_CONTINUE);
   ADD("Start Classic Game",ACT_CLASSIC);ADD("Start Action Game",ACT_ACTION);
@@ -314,9 +318,9 @@ static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
   ADD("Resume Game",ACT_CONTINUE);ADD("Volume",ACT_VOLUME);ADD("Options",ACT_OPTIONS);
   ADD("Main Menu",ACT_MAIN);ADD("Exit",ACT_EXIT);
  }else if(page==MENU_VOLUME){
-  ADD(vol,ACT_EFFECTS);ADD(track,ACT_MUSIC);ADD("Back",ACT_BACK);
+  ADD(master,ACT_MASTER_VOLUME);ADD(vol,ACT_EFFECTS);ADD("Back",ACT_BACK);
  }else{
-  ADD(hints?"Show Hints: On":"Show Hints: Off",ACT_HINTS);ADD(track,ACT_MUSIC);ADD("Back",ACT_BACK);
+  ADD(track,ACT_MUSIC);ADD(vol,ACT_EFFECTS);ADD(bright,ACT_BRIGHTNESS);ADD(hints?"Show Hints: On":"Show Hints: Off",ACT_HINTS);ADD("Back",ACT_BACK);
  }
  #undef ADD
  return n;
@@ -329,7 +333,7 @@ static void menu_draw(int item,int hints,int page,int active){
  if(*heading)menu_text(fb,heading,187,76,0xffffff);
  MenuEntry entries[8];unsigned count=menu_entries(entries,page,active,hints);
  for(unsigned i=0;i<count;i++)menu_button(fb,entries[i].label,(int)i,(int)i==item,1);
- if((page==MENU_VOLUME||page==MENU_OPTIONS)&&music&&!music_ready)menu_text(fb,"Music files not installed",187,205,0xdce6ff);
+ if(page==MENU_OPTIONS&&music&&!music_ready)menu_text(fb,"Music files not installed",187,242,0xdce6ff);
  present(fb);
 }
 int game_main(void){
@@ -365,6 +369,7 @@ int game_main(void){
   if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(CUE_TIMEUP);cue(CUE_GAMEOVER);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(CUE_WARNING);if(!s.over&&now-last_draw>= (meter_shown!=s.bonus||gain_until>now?33000u:s.action?100000u:180000u))dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
+   if(k=='v'){dirty=1;continue;}
    if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
    MenuEntry entries[8];int count=(int)menu_entries(entries,page,state.active,hints);
    if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
@@ -383,8 +388,10 @@ int game_main(void){
     if(k=='k'&&a&&b==K_NEXT)item=(item+1)%count;
     if(choose&&item>=0&&item<count){
      int act=entries[item].action;
-     if(act==ACT_EFFECTS){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(CUE_SELECT);checkpoint(&state,&s,hints);}
-     else if(act==ACT_MUSIC){music=music==0?64:music==64?128:music==128?192:music==192?256:0;music_ready=music_volume(music);checkpoint(&state,&s,hints);}
+     if(act==ACT_MASTER_VOLUME){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)(level>=100?0:level+10>100?100:level+10));}
+     else if(act==ACT_BRIGHTNESS){platform_dim_set(!platform_dim());}
+     else if(act==ACT_EFFECTS){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(CUE_SELECT);checkpoint(&state,&s,hints);}
+     else if(act==ACT_MUSIC){music=music?0:64;music_ready=music_volume(music);checkpoint(&state,&s,hints);}
      else if(act==ACT_EXIT){checkpoint(&state,&s,hints);return 0;}
      else if(act==ACT_HINTS){hints=!hints;checkpoint(&state,&s,hints);}
      else if(act==ACT_HELP){

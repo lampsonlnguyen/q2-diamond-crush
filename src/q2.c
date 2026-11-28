@@ -31,6 +31,7 @@
 #include "ps.h"
 #include "panel.h"
 #include "original.h"
+#include "card_controls.h"
 
 #define VERSION "1.1"
 #define APP_DIR "/mnt/mmc/.diamond-crush"
@@ -201,12 +202,25 @@ void message(const char *title, const char *body) {
  * Input */
 
 static int sock = -1;
+#define VOLUME_PATH "/tmp/q2-diamond-crush.volume"
+#define DIM_PATH "/tmp/q2-diamond-crush.dim"
+static int native_volume=-1;
+int platform_volume(void){return native_volume;}
+int platform_volume_request(unsigned level){return native_volume>=0&&level<=100&&card_volume_write(VOLUME_PATH,(int)level);}
+int platform_dim(void){return access(DIM_PATH,0)==0;}
+int platform_dim_set(int dim){return card_dim_write(DIM_PATH,dim);}
+
 
 int next_event(int *kind, int *a, int *b, int *c) {
     char m[64], ch = 0;
     ssize_t n;
     while (sock >= 0 && (n = recv(sock, m, sizeof m - 1, MSG_DONTWAIT)) > 0) {
         m[n] = 0;
+        unsigned level;char arg[5];
+        if(card_volume_parse(m,&level,arg)){
+            native_volume=(int)level;snd_system_volume(arg[0]?arg:0);
+            *kind='v';*a=(int)level;*b=*c=0;return 1;
+        }
         int x = 0, y = 0;
         if (sscanf(m, "k %c %d", &ch, &x) == 2 && (ch == 'd' || ch == 'u')) {
             *kind = 'k', *a = ch == 'd', *b = x, *c = 0;
@@ -239,6 +253,7 @@ static int input_open(void) {
 
 static void cleanup(void) {
     
+    platform_dim_set(0);unlink(VOLUME_PATH);
     original_unload();
     void music_stop(void); music_stop();
     snd_shutdown();
@@ -300,6 +315,7 @@ int main(int argc, char **argv) {
     
 
     snd_start(argc > 1 ? argv[1] : "-", argc > 2 ? argv[2] : "-");
+    if(snd_on())card_volume_write(VOLUME_PATH,-1);
     uint64_t t0 = now_us();
     int status = game_main();
     printf("Ended after %llu s\n", (unsigned long long)((now_us() - t0) / 1000000));

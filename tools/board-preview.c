@@ -29,6 +29,10 @@ void present(const uint32_t *frame){
  status=write_frame(frame,output);
  if(status)failed=1;
 }
+int platform_volume(void){return -1;}
+int platform_volume_request(unsigned level){(void)level;return 0;}
+int platform_dim(void){return 0;}
+int platform_dim_set(int dim){(void)dim;return 0;}
 int snd_on(void){return 0;}
 int snd_play(const Sound *s,int v,int p,int l){(void)s;(void)v;(void)p;(void)l;return -1;}
 void snd_stop_all(void){}

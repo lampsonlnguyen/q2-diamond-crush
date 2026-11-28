@@ -26,43 +26,49 @@ int menu_art(uint32_t *dst){if(!ready)return 0;memcpy(dst,art,sizeof art);return
 static void dot(uint32_t *dst,int x,int y,uint32_t c,unsigned a){
  if(x>=0&&x<W&&y>=0&&y<H&&a)dst[y*W+x]=blend(dst[y*W+x],c,a);
 }
-void menu_text(uint32_t *dst,const char *s,int cx,int y,uint32_t color){
- int width=0;for(const char *p=s;*p;p++){unsigned c=(unsigned char)*p;if(c>=32&&c<127)width+=fw[c-32];}
- int x=cx-width/2;
+static unsigned letter(unsigned c,int uppercase){
+ if(uppercase&&c>='a'&&c<='z')c-='a'-'A';
+ return c;
+}
+int menu_text_width(const char *s,int uppercase){
+ int width=0;
+ for(;*s;s++){unsigned c=letter((unsigned char)*s,uppercase);if(c>=32&&c<127)width+=fw[c-32];}
+ return width;
+}
+static void text(uint32_t *dst,const char *s,int cx,int y,uint32_t color,int uppercase){
+ int x=cx-menu_text_width(s,uppercase)/2;
  for(;*s;s++){
-  unsigned c=(unsigned char)*s;if(c<32||c>=127)continue;c-=32;
+  unsigned c=letter((unsigned char)*s,uppercase);if(c<32||c>=127)continue;c-=32;
   for(int j=0;j<18;j++)for(int i=0;i<20;i++){
    unsigned a=fg[c][j*20+i];if(a){dot(dst,x+i+1,y+j+1,0x09051b,a);dot(dst,x+i,y+j, color,a);}
   }
   x+=fw[c];
  }
 }
-/* 4x subpixel coverage for the rounded cap. */
-static unsigned cover(int x,int y,int w,int h,int rad){
- unsigned n=0;
- for(int sy=0;sy<4;sy++)for(int sx=0;sx<4;sx++){
-  int px=x*8+sx*2+1,py=y*8+sy*2+1,r=rad*8;
-  int dx=px<r?r-px:px>w*8-r?px-(w*8-r):0;
-  int dy=py<r?r-py:py>h*8-r?py-(h*8-r):0;
-  if(dx*dx+dy*dy<=r*r)n++;
- }
- return n*255/16;
+void menu_text(uint32_t *dst,const char *s,int cx,int y,uint32_t color){text(dst,s,cx,y,color,0);}
+int menu_row_y(unsigned count,unsigned row){
+ if(!count||count>MENU_MAX_ROWS||row>=count)return -1;
+ int height=(int)(count-1)*MENU_STEP+MENU_ROW_H;
+ return MENU_FIRST_Y+(MENU_LAST_Y-MENU_FIRST_Y-height)/2+(int)row*MENU_STEP;
 }
-void menu_button(uint32_t *dst,const char *s,int row,int selected,int enabled){
- if(row<0||row>=8)return;
- int y=MENU_TOP+row*MENU_STEP;
- for(int j=0;j<23;j++)for(int i=0;i<MENU_WIDTH;i++){
-  unsigned a=cover(i,j,MENU_WIDTH,23,11);if(!a)continue;
-  unsigned inner=(i>0&&i<MENU_WIDTH-1&&j>0&&j<22)?cover(i-1,j-1,MENU_WIDTH-2,21,10):0;
-  uint32_t edge=selected?0xf4cbff:0x6a7cae;
-  uint32_t top=selected?0xae64f8:0x405c98;
-  uint32_t bottom=selected?0x31227f:0x121d42;
-  uint32_t col=blend(top,bottom,(unsigned)(j*255/22));
-  if(j<8)col=blend(col,0xffffff,(unsigned)(65-j*7));
-  if(!selected)col=blend(dst[(y+j)*W+MENU_LEFT+i],col,210);
-  dot(dst,MENU_LEFT+i,y+j,edge,a);
-  dot(dst,MENU_LEFT+i,y+j,col,inner);
+int menu_hit(unsigned count,int x,int y){
+ if(x<MENU_LEFT||x>=MENU_LEFT+MENU_WIDTH)return -1;
+ for(unsigned row=0;row<count&&row<MENU_MAX_ROWS;row++){
+  int top=menu_row_y(count,row);
+  if(top>=0&&y>=top&&y<top+MENU_ROW_H)return (int)row;
  }
- if(selected)for(int j=-5;j<=5;j++)for(int i=0;i<7- (j<0?-j:j);i++)dot(dst,MENU_LEFT+13+i,y+11+j,0xffffff,255);
- menu_text(dst,s,187,y+2,enabled?0xffffff:0xb0b9d3);
+ return -1;
+}
+/* Original replay evidence confirms uppercase labels and selection underline.
+ * The actual font and underline color are not yet recovered. No new art. */
+void menu_button(uint32_t *dst,const char *s,unsigned count,unsigned row,int selected,int enabled){
+ int y=menu_row_y(count,row);if(y<0)return;
+ uint32_t color=enabled?0xffffff:0xb0b9d3;
+ text(dst,s,MENU_CENTER,y,color,1);
+ if(selected){
+  int width=menu_text_width(s,1);
+  if(width>MENU_WIDTH-4)width=MENU_WIDTH-4;
+  int x=MENU_CENTER-width/2;
+  for(int i=0;i<width;i++)dot(dst,x+i,y+19,color,255);
+ }
 }

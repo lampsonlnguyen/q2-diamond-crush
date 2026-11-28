@@ -1,9 +1,12 @@
 #ifndef DIAMOND_MENU_H
 #define DIAMOND_MENU_H
 #include <stdint.h>
-enum { MENU_TOP=91, MENU_STEP=27, MENU_LEFT=58, MENU_WIDTH=259 };
+enum { MENU_CENTER=187, MENU_FIRST_Y=66, MENU_LAST_Y=284, MENU_STEP=26, MENU_ROW_H=24, MENU_LEFT=30, MENU_WIDTH=315, MENU_MAX_ROWS=8 };
+int menu_row_y(unsigned count,unsigned row);
+int menu_hit(unsigned count,int x,int y);
+int menu_text_width(const char *s,int uppercase);
 int menu_art_load(const char *path);
 int menu_art(uint32_t *dst);
 void menu_text(uint32_t *dst,const char *s,int cx,int y,uint32_t color);
-void menu_button(uint32_t *dst,const char *s,int row,int selected,int enabled);
+void menu_button(uint32_t *dst,const char *s,unsigned count,unsigned row,int selected,int enabled);
 #endif

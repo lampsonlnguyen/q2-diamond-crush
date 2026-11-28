@@ -5,6 +5,7 @@
 #include <stdarg.h>
 #include <string.h>
 int board_preview(unsigned seed,int action,int capture_move);
+int board_menu_preview(unsigned page,unsigned selected,int active);
 static const char *output;
 static int status=1,failed,capture_move;
 static unsigned frames;
@@ -46,6 +47,9 @@ int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels){(vo
 void snd_set(int c,int v,int p){(void)c;(void)v;(void)p;}
 int snd_active(int c){(void)c;return 0;}
 int main(int argc,char **argv){
+ if(argc==6&&!strcmp(argv[1],"--menu")&&argv[2][0]=='/'){
+  output=argv[2];return board_menu_preview((unsigned)strtoul(argv[3],0,10),(unsigned)strtoul(argv[4],0,10),!!atoi(argv[5]))?(status||failed):1;
+ }
  if((argc!=5&&argc!=6)||(argc==6&&strcmp(argv[5],"--move"))||argv[2][0]!='/'||chdir(argv[1])){
   fprintf(stderr,"Usage: %s CARD_DIR /absolute/output.ppm SEED ACTION_0_OR_1 [--move]\n",argv[0]);return 1;
  }

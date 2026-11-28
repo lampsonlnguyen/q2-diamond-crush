@@ -38,6 +38,16 @@ def main():
         with zipfile.ZipFile(root/'Bejeweled 1.0.ipg','w',compression=zipfile.ZIP_DEFLATED) as z:
             z.writestr('bejeweled_game1.ro',archive([(b'aPLN',1,plane(320,240))]))
             z.writestr('bejeweled_game2.ro',archive([(b'aPLN',1,plane(240,240)),(b'aBST',1,bank(162,6)),(b'aBST',12,bank(169,10))]))
+        # Actual menu renderer: no IPG or saved data required. Exercise all
+        # pages, selection positions and active/empty main menu.
+        menu=root/'menu.ppm'
+        for page,count,active in ((0,7,0),(0,8,1),(1,5,1),(2,4,1),(3,6,1)):
+            subprocess.run([str(exe),'--menu',str(menu),str(page),'0',str(active)],check=True,timeout=30)
+            first=menu.read_bytes()
+            subprocess.run([str(exe),'--menu',str(menu),str(page),str(count-1),str(active)],check=True,timeout=30)
+            last=menu.read_bytes()
+            assert first.startswith(b'P6\n375 320\n255\n') and len(first)==len(last) and first!=last
+            assert subprocess.run([str(exe),'--menu',str(menu),str(page),str(count),str(active)],timeout=30).returncode!=0
         out=root/'board.ppm'
         command=[str(exe),str(root),str(out),'42','0']
         # Normal rendering refuses absent/corrupt assets rather than falling back.

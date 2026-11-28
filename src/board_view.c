@@ -313,14 +313,14 @@ static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
 static void menu_draw(int item,int hints,int page,int active){
  /* Custom landscape and logo are restricted to the title screen. The
   * neutral menu fallback is temporary until original menu art is verified. */
- fill(0x131b48);menu_text(fb,"Diamond Crush",187,18,0xffffff);
- const char *heading=page==MENU_PAUSE?"Paused":page==MENU_VOLUME?"Volume":page==MENU_OPTIONS?"Options":"";
- if(*heading)menu_text(fb,heading,187,76,0xffffff);
- MenuEntry entries[8];unsigned count=menu_entries(entries,page,active,hints);
- for(unsigned i=0;i<count;i++)menu_button(fb,entries[i].label,(int)i,(int)i==item,1);
+ fill(0x131b48);menu_text(fb,"Diamond Crush",MENU_CENTER,16,0xffffff);
+ const char *heading=page==MENU_PAUSE?"PAUSED":page==MENU_VOLUME?"VOLUME":page==MENU_OPTIONS?"OPTIONS":"";
+ if(*heading)menu_text(fb,heading,MENU_CENTER,39,0xffffff);
+ MenuEntry entries[MENU_MAX_ROWS];unsigned count=menu_entries(entries,page,active,hints);
+ for(unsigned i=0;i<count;i++)menu_button(fb,entries[i].label,count,i,(int)i==item,1);
  if(page==MENU_OPTIONS||page==MENU_VOLUME){
   const char *notice=audio_state==AUDIO_SWITCHING?"Switching audio...":audio_state==AUDIO_ERROR?"Audio unavailable; switch source":audio_system?"System music; game sounds muted":music&&!music_ready?"Music files not installed":"";
-  if(*notice)menu_text(fb,notice,187,263,0xdce6ff);
+  if(*notice)menu_text(fb,notice,MENU_CENTER,294,0xdce6ff);
  }
  present(fb);
 }
@@ -355,7 +355,7 @@ int game_main(void){
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
- Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN;
+ Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN,parent_item=0;
  uint64_t last=now_us();last_checkpoint=last;IdleRedraw redraw={0};
  while(!quit_asked()){
   uint64_t now=now_us();
@@ -374,17 +374,18 @@ int game_main(void){
   while(next_event(&k,&a,&b,&c)){
    if(k=='v'){dirty=1;continue;}
    if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
-   MenuEntry entries[8];int count=(int)menu_entries(entries,page,state.active,hints);
+   MenuEntry entries[MENU_MAX_ROWS];int count=(int)menu_entries(entries,page,state.active,hints);
+   if(item<0||item>=count)item=0;
    if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
     unsigned old_cursor=cursor;int old_item=item;
     while(travel>=5){if(menu)item=(item+1)%count;else cursor=(cursor+1)%64;travel-=5;}
     while(travel<=-5){if(menu)item=(item+count-1)%count;else cursor=(cursor+63)%64;travel+=5;}
     if(cursor!=old_cursor||item!=old_item)dirty=1;}
    int choose=k=='k'&&a&&b==K_CENTRE;
-   if(menu&&k=='t'&&a=='u'&&c>=MENU_TOP&&c<MENU_TOP+count*MENU_STEP&&b>=MENU_LEFT&&b<MENU_LEFT+MENU_WIDTH&&(c-MENU_TOP)%MENU_STEP<23){item=(c-MENU_TOP)/MENU_STEP;choose=1;}
+   if(menu&&k=='t'&&a=='u'){int hit=menu_hit((unsigned)count,b,c);if(hit>=0){item=hit;choose=1;}}
    if(menu){
     if(k=='k'&&a&&b==K_RETURN){
-     if(page==MENU_OPTIONS||page==MENU_VOLUME){page=parent;item=0;}
+     if(page==MENU_OPTIONS||page==MENU_VOLUME){page=parent;item=parent_item;travel=0;}
      else if(page==MENU_PAUSE){menu=0;pause=0;page=MENU_MAIN;last=now_us();}
      else {checkpoint(&state,&s,hints);return 0;}
      dirty=1;continue;
@@ -406,8 +407,8 @@ int game_main(void){
      else if(act==ACT_SCORES){char label[128];snprintf(label,sizeof label,"Classic: %llu\nAction: %llu",(unsigned long long)state.best[0],(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
      else if(act==ACT_CONTINUE){if(pause||state.active){if(!pause){s=state.session;scene_load(s.level);meter_reset();}menu=0;pause=0;page=MENU_MAIN;armed=0;touch_origin=64;last=now_us();last_checkpoint=last;}}
      else if(act==ACT_MAIN){checkpoint(&state,&s,hints);pause=0;page=MENU_MAIN;item=0;}
-     else if(act==ACT_VOLUME||act==ACT_OPTIONS){parent=page;page=act==ACT_VOLUME?MENU_VOLUME:MENU_OPTIONS;item=0;}
-     else if(act==ACT_BACK){page=parent;item=0;}
+     else if(act==ACT_VOLUME||act==ACT_OPTIONS){parent=page;parent_item=item;page=act==ACT_VOLUME?MENU_VOLUME:MENU_OPTIONS;item=0;travel=0;}
+     else if(act==ACT_BACK){page=parent;item=parent_item;travel=0;}
      else if(act==ACT_CLASSIC||act==ACT_ACTION){if(!session_start(&s,act==ACT_ACTION,(uint32_t)now))return 1;scene_load(1);meter_reset();cursor=0;armed=0;gain_until=0;cue(CUE_GAMESTART);menu=0;pause=0;page=MENU_MAIN;checkpoint(&state,&s,hints);start_effect(&s,cursor);last=now_us();}
     }
     if(choose||(k=='k'&&a&&(b==K_PREV||b==K_NEXT)))dirty=1;
@@ -474,6 +475,13 @@ int game_main(void){
 }
 
 #ifdef DC_HOST_PREVIEW
+/* Host-only capture of actual menus, without game assets or saved state. */
+int board_menu_preview(unsigned page,unsigned selected,int active){
+ if(page>MENU_OPTIONS)return 0;
+ MenuEntry entries[MENU_MAX_ROWS];unsigned count=menu_entries(entries,(int)page,active,1);
+ if(selected>=count)return 0;
+ menu_draw((int)selected,1,(int)page,active);return 1;
+}
 /* Host-only capture of the actual gameplay renderer. Never changes saves. */
 int board_preview(unsigned seed,int action,int capture_move){
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return 0;

@@ -49,6 +49,7 @@ static unsigned cover(int x,int y,int w,int h,int rad){
  return n*255/16;
 }
 void menu_button(uint32_t *dst,const char *s,int row,int selected,int enabled){
+ if(row<0||row>=8)return;
  int y=MENU_TOP+row*MENU_STEP;
  for(int j=0;j<23;j++)for(int i=0;i<MENU_WIDTH;i++){
   unsigned a=cover(i,j,MENU_WIDTH,23,11);if(!a)continue;

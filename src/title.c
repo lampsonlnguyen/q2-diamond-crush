@@ -1,10 +1,14 @@
 #include "title.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
-static uint32_t base[TITLE_W*TITLE_H],header[TITLE_HW*TITLE_HH];
-static uint8_t gem[TITLE_GW*TITLE_GH*4];
-static int ready;
+typedef struct {
+ uint32_t base[TITLE_W*TITLE_H],header[TITLE_HW*TITLE_HH];
+ uint8_t gem[TITLE_GW*TITLE_GH*4];
+} TitleArt;
+static TitleArt *art;
+void title_unload(void){free(art);art=0;}
 static uint32_t unpack(unsigned v){
  return 0xff000000u|((v>>11)*255/31<<16)|(((v>>5)&63)*255/63<<8)|((v&31)*255/31);
 }
@@ -17,11 +21,14 @@ static int plane(FILE *f,uint32_t *dst,unsigned w,unsigned h){
  return 1;
 }
 int title_load(const char *path){
- ready=0;FILE *f=fopen(path,"rb");if(!f)return 0;
+ title_unload();FILE *f=fopen(path,"rb");if(!f)return 0;
  char magic[8];
- int ok=fread(magic,1,8,f)==8&&!memcmp(magic,"DCTITLE1",8)&&plane(f,base,TITLE_W,TITLE_H)
- &&fread(gem,1,sizeof gem,f)==sizeof gem&&plane(f,header,TITLE_HW,TITLE_HH)&&fgetc(f)==EOF&&!ferror(f);
- fclose(f);return ready=ok;
+ if(fread(magic,1,8,f)!=8||memcmp(magic,"DCTITLE1",8)){fclose(f);return 0;}
+ art=malloc(sizeof *art);if(!art){fclose(f);return 0;}
+ int ok=plane(f,art->base,TITLE_W,TITLE_H)
+ &&fread(art->gem,1,sizeof art->gem,f)==sizeof art->gem
+ &&plane(f,art->header,TITLE_HW,TITLE_HH)&&fgetc(f)==EOF&&!ferror(f);
+ fclose(f);if(!ok)title_unload();return ok;
 }
 static uint32_t blend(uint32_t old,unsigned r,unsigned g,unsigned b,unsigned a){
  unsigned inv=255-a;
@@ -39,13 +46,13 @@ static void star(uint32_t *dst,int x,int y,int radius,unsigned a){
  }
 }
 void title_frame(uint32_t *dst,unsigned frame){
- if(!ready)return;
- memcpy(dst,base,sizeof base);
+ if(!art)return;
+ memcpy(dst,art->base,sizeof art->base);
  /* Gentle, periodic motion from the original placement. No fake progress bar. */
  static const int dy[]={0,-1,-2,-3,-4,-3,-2,-1,0,1,2,3,4,3,2,1};
  int oy=123+dy[frame%16];
  for(int y=0;y<TITLE_GH;y++)for(int x=0;x<TITLE_GW;x++){
-  const uint8_t *s=gem+(y*TITLE_GW+x)*4;
+  const uint8_t *s=art->gem+(y*TITLE_GW+x)*4;
   if(s[3]){uint32_t *p=dst+(oy+y)*TITLE_W+155+x;*p=blend(*p,s[0],s[1],s[2],s[3]);}
  }
  unsigned t=frame%24;
@@ -57,6 +64,6 @@ void title_frame(uint32_t *dst,unsigned frame){
  for(unsigned i=0;i<4;i++){unsigned j=(at+sizeof orbit/sizeof *orbit-i)%(sizeof orbit/sizeof *orbit);star(dst,orbit[j][0],orbit[j][1],i?1:3,170-i*35);}
 }
 void title_header(uint32_t *dst){
- if(!ready)return;
- for(unsigned y=0;y<TITLE_HH;y++)memcpy(dst+y*TITLE_W+(TITLE_W-TITLE_HW)/2,header+y*TITLE_HW,TITLE_HW*4);
+ if(!art)return;
+ for(unsigned y=0;y<TITLE_HH;y++)memcpy(dst+y*TITLE_W+(TITLE_W-TITLE_HW)/2,art->header+y*TITLE_HW,TITLE_HW*4);
 }

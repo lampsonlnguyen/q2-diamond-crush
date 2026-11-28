@@ -253,15 +253,18 @@ static void checkpoint(Save *state,const Session *s,int hints){
  if(!save_write("diamond-save.dat",state))logf_("Save failed");
 }
 static int title_ready;
-static uint64_t title_started;
+static uint64_t title_started,title_last_frame;
+enum { TITLE_FRAME_US=60000, TITLE_MIN_US=750000 };
 static void splash_frame(void){
  if(!title_ready||quit_asked())return;
- title_frame(fb,(unsigned)((now_us()-title_started)/30000u));present(fb);
+ uint64_t now=now_us();
+ if(title_last_frame&&now-title_last_frame<TITLE_FRAME_US)return;
+ title_frame(fb,(unsigned)((now-title_started)/30000u));present(fb);title_last_frame=now;
 }
 static void splash_begin(void){
  title_ready=title_load("title.dct");
- title_started=now_us();
- if(title_ready){logf_("Approved title.dct loaded");splash_frame();splash_frame();}
+ title_started=now_us();title_last_frame=0;
+ if(title_ready){logf_("Approved title.dct loaded");splash_frame();present(fb);}
  else {logf_("Approved title.dct missing or invalid; install beside q2app");
   message("DIAMOND CRUSH","Loading original game resources. Install title.dct beside q2app for the approved title artwork.");
  }
@@ -269,11 +272,13 @@ static void splash_begin(void){
 static void splash_finish(void){
  /* Launch-key releases and residual wheel/touch events must not dismiss
   * the title or accidentally select a menu item. SIGTERM still exits. */
- while(!quit_asked()&&now_us()-title_started<1800000u){
+ while(!quit_asked()&&now_us()-title_started<TITLE_MIN_US){
   int k,a,b,c;for(unsigned i=0;i<64&&next_event(&k,&a,&b,&c);i++){}
-  splash_frame();sleep_us(30000);
+  splash_frame();sleep_us(15000);
  }
  int k,a,b,c;for(unsigned i=0;i<256&&next_event(&k,&a,&b,&c);i++){}
+ logf_("Startup resources ready after %llu ms; releasing title graphics",(unsigned long long)((now_us()-title_started)/1000));
+ title_unload();title_ready=0;
 }
 enum { MENU_MAIN=0, MENU_PAUSE, MENU_VOLUME, MENU_OPTIONS };
 enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BACK };
@@ -314,7 +319,7 @@ static void menu_draw(int item,int hints,int page,int active){
 int game_main(void){
  splash_begin();
  Zip *z=zip_open("Bejeweled 1.0.ipg");
- if(!z){message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
+ if(!z){title_unload();message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
  int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
  splash_frame();
  unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
@@ -326,7 +331,7 @@ int game_main(void){
  gem_init();
  splash_frame();
  zip_close(z);
- if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
+ if(!ok){title_unload();message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
  Save state={.hints=1,.effects=192,.music=64};save_read("diamond-save.dat",&state);
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=music_start(music);
  logf_("Original menu atlas not recovered; using temporary menu fallback");

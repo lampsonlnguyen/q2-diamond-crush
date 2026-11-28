@@ -12,5 +12,6 @@ int main(void){
  assert(!fclose(f));assert(title_load(path));title_frame(a,0);title_frame(b,8);
  assert(a[0]==0xff0000ffu);assert(a[150*TITLE_W+160]==0xffff0000u);
  title_frame(b,4);assert(memcmp(a,b,sizeof a));title_header(a);assert(a[60]==0xffff0000u);
+ title_unload();title_unload();memcpy(b,a,sizeof b);title_frame(a,1);assert(!memcmp(a,b,sizeof a));assert(title_load(path));
  f=fopen(path,"ab");assert(f);fputc(0,f);fclose(f);assert(!title_load(path));remove(path);return 0;
 }

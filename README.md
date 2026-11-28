@@ -15,3 +15,6 @@ Recreated gems, approximate scoring and timing, hardware validation and performa
 
 ## Optional approved title artwork
 Copy `title.dct` from the supplied artwork pack beside `q2app`. The game uses the actual approved purple logo and blue landscape, independently animated center gem and moving orbital highlights. Without the pack the game skips the custom splash. For local regeneration, `python3 tools/prepare_title.py approved.png card` (requires Pillow, NumPy and OpenCV). The build includes `card/title.dct` when present. No mockup or original art is embedded in the repository. Run `build/title-preview card/title.dct 0 title.ppm` for a real renderer preview.
+
+## Original executable port (active direction)
+The existing native application is a compatibility prototype, not a faithful binary port. See [original execution plan](docs/original-executable-port.md) and run the read-only preflight tool before starting the upstream original-game runner.

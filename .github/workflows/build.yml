@@ -6,6 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y clang lld gcc make python3 python3-pil fonts-dejavu-core zip libasound2-dev
+      - run: python3 -m unittest discover -s tools -p 'test_ipg_preflight.py'
       - run: make check && make app && make preview
       - run: ./build.sh
       - run: python3 tools/check_package.py dist/q2-diamond-crush.zip

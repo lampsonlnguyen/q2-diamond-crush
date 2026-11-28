@@ -2,6 +2,7 @@
 #include "ps.h"
 #include "ro.h"
 #include "mode.h"
+#include "save.h"
 #include <stdio.h>
 #include <stdlib.h>
 void cues_load(Zip *z);
@@ -93,10 +94,16 @@ static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t o
  }
  phase=-1;clear_mask=0;fall_offset=0;
 }
-static void menu_draw(int item,int hints,int pause){
- fill(0x111c31);ui_label(pause?"PAUSED":"BEJEWELED",187,45,3,0xffffff);
- const char *items[]={pause?"RESUME":"START CLASSIC GAME",pause?"MAIN MENU":"START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","EXIT"};
- for(int i=0;i<5;i++){if(i==item)rect(55,94+i*34,265,28,0x365d83,256);ui_label(items[i],187,101+i*34,2,0xffffff);}
+static void checkpoint(Save *state,const Session *s,int hints){
+ state->hints=hints;
+ if(s->level){state->session=*s;state->active=!s->over;
+ if(s->game.score>state->best[s->action])state->best[s->action]=s->game.score;}
+ if(!save_write("diamond-save.dat",state))logf_("Save failed");
+}
+static void menu_draw(int item,int hints,int pause,int active){
+ fill(0x111c31);ui_label(pause?"PAUSED":"BEJEWELED",187,32,3,0xffffff);
+ const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES","EXIT"};
+ for(int i=0;i<7;i++){if(i==item)rect(55,70+i*31,265,27,0x365d83,256);ui_label(items[i],187,76+i*31,2,0xffffff);}
  present(fb);
 }
 int game_main(void){
@@ -106,46 +113,48 @@ int game_main(void){
  if(ok&&snd_on())cues_load(z);
  zip_close(z);
  if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
- Session s={0};unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=1,help=0;
+ Save state={.hints=1};save_read("diamond-save.dat",&state);
+ Session s={0};unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0;
  uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
   uint64_t now=now_us();unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
-  if(!menu&&!help){int was=s.over;unsigned bonus=s.bonus;session_tick(&s,ms);if(!was&&s.over)cue(12);else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(now-last_draw>=100000)dirty=1;}
+  if(!menu&&!help){int was=s.over;unsigned bonus=s.bonus;session_tick(&s,ms);if(!was&&s.over){cue(12);checkpoint(&state,&s,hints);}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(now-last_draw>=100000)dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
    if(help){if(k=='k'&&a){help=0;dirty=1;}continue;}
    if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
-    while(travel>=5){if(menu)item=(item+1)%5;else cursor=(cursor+1)%64;travel-=5;}
-    while(travel<=-5){if(menu)item=(item+4)%5;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
+    while(travel>=5){if(menu)item=(item+1)%7;else cursor=(cursor+1)%64;travel-=5;}
+    while(travel<=-5){if(menu)item=(item+6)%7;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
    int choose=k=='k'&&a&&b==K_CENTRE;
-   if(menu&&k=='t'&&a=='u'&&c>=94&&c<264&&b>=55&&b<320){item=(c-94)/34;choose=1;}
+   if(menu&&k=='t'&&a=='u'&&c>=70&&c<287&&b>=55&&b<320){item=(c-70)/31;choose=1;}
    if(menu){
-    if(k=='k'&&a&&b==K_RETURN){if(pause){menu=0;pause=0;dirty=1;}else return 0;}
-    if(k=='k'&&a&&b==K_PREV)item=(item+4)%5;
-    if(k=='k'&&a&&b==K_NEXT)item=(item+1)%5;
+    if(k=='k'&&a&&b==K_RETURN){if(pause){menu=0;pause=0;dirty=1;}else {checkpoint(&state,&s,hints);return 0;}}
+    if(k=='k'&&a&&b==K_PREV)item=(item+4)%7;
+    if(k=='k'&&a&&b==K_NEXT)item=(item+1)%7;
     if(choose){
-     if(item==4)return 0;
-     if(item==2)hints=!hints;
-     if(item==3){help=1;message("HOW TO PLAY","Wheel selects a gem. Centre selects it, then choose a neighboring gem and press centre to swap. Match three or more. Return pauses.");}
-     if(item==0||item==1){
-      if(pause&&item==1){pause=0;item=0;}
-      else {if(!pause){if(!session_start(&s,item==1,(uint32_t)now))return 1;cursor=0;armed=0;cue(14);}menu=0;pause=0;}
-     }
+     if(item==6){checkpoint(&state,&s,hints);return 0;}
+     if(item==3){hints=!hints;checkpoint(&state,&s,hints);}
+     if(item==4){help=1;message("HOW TO PLAY","Wheel selects a gem. Centre selects it, then choose a neighboring gem and press centre to swap. Match three or more. Return pauses.");}
+     if(item==5){char label[128];snprintf(label,sizeof label,"Classic: %llu\nAction: %llu",(unsigned long long)state.best[0],(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
+     if(item==0){if(pause||state.active){if(!pause)s=state.session;menu=0;pause=0;armed=0;}}
+     if(item==1&&pause){checkpoint(&state,&s,hints);pause=0;item=0;}
+     else if(item==1||item==2){if(!session_start(&s,item==2,(uint32_t)now))return 1;cursor=0;armed=0;cue(14);menu=0;pause=0;checkpoint(&state,&s,hints);}
     }
     dirty=1;continue;
    }
    if(s.over){if(choose||(k=='k'&&a&&b==K_RETURN)){menu=1;pause=0;item=0;dirty=1;}continue;}
    if(k=='t'&&a=='u'&&b>=BX&&b<BX+240&&c>=BY&&c<BY+240){cursor=(unsigned)((c-BY)/CELL*8+(b-BX)/CELL);choose=1;}
    if(k=='k'&&a){
-    if(b==K_RETURN){if(armed)armed=0;else{menu=1;pause=1;item=0;}}
+    if(b==K_RETURN){if(armed)armed=0;else{menu=1;pause=1;item=0;checkpoint(&state,&s,hints);}}
     if(b==K_PREV)cursor=(cursor+63)%64;
     if(b==K_NEXT)cursor=(cursor+1)%64;
     dirty=1;
    }
-   if(choose){if(armed){unsigned level=s.level;session_swap_frames(&s,selected,cursor,0,animate,&s);if(s.level>level)cue(10);if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
+   if(choose){if(armed){unsigned level=s.level;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);if(moved==1)checkpoint(&state,&s,hints);if(s.level>level)cue(10);if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
   }
-  if(dirty&&!help){if(menu)menu_draw(item,hints,pause);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now;}
+  if(dirty&&!help){if(menu)menu_draw(item,hints,pause,state.active);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now;}
   sleep_us(15000);
  }
+ checkpoint(&state,&s,hints);
  return 0;
 }

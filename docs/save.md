@@ -1,0 +1,2 @@
+# M7 persistence
+One resumable session and separate best scores per mode in diamond-save.dat beside q2app. Versioned 116-byte little-endian record with checksum and validated board. Temporary file, flush, fsync, rename. Saves at new game, successful move, pause, exit and game over. Starting a new game replaces the previous session. Best scores include unfinished games. Timer is suspended while app is closed. No firmware power management. Hardware testing pending.

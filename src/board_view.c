@@ -129,7 +129,7 @@ int game_main(void){
    if(menu&&k=='t'&&a=='u'&&c>=70&&c<287&&b>=55&&b<320){item=(c-70)/31;choose=1;}
    if(menu){
     if(k=='k'&&a&&b==K_RETURN){if(pause){menu=0;pause=0;dirty=1;}else {checkpoint(&state,&s,hints);return 0;}}
-    if(k=='k'&&a&&b==K_PREV)item=(item+4)%7;
+    if(k=='k'&&a&&b==K_PREV)item=(item+6)%7;
     if(k=='k'&&a&&b==K_NEXT)item=(item+1)%7;
     if(choose){
      if(item==6){checkpoint(&state,&s,hints);return 0;}

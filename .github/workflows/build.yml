@@ -1,8 +1,15 @@
-name: Native build and tests
+name: Native and Q2 target build
 on: [push, pull_request]
 jobs:
-  test:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y clang lld gcc make python3 zip libasound2-dev
       - run: make check && make app && make preview
+      - run: ./build.sh
+      - run: readelf -h -l -d build/q2-diamond-crush
+      - uses: actions/upload-artifact@v6
+        with:
+          name: q2-diamond-crush
+          path: dist/q2-diamond-crush.zip

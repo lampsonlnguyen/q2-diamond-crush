@@ -33,7 +33,7 @@ int save_write(const char *path,const Save *s){
  uint8_t p[SIZE]={0};memcpy(p,"DC01",4);p[4]=s->active;p[5]=s->hints;p[6]=s->session.action;
  put(p+8,s->session.level,4);put(p+12,s->session.bonus,4);put(p+16,s->session.idle_ms,4);
  put(p+20,s->session.game.rng,4);put(p+24,s->session.game.score,8);memcpy(p+32,s->session.game.cell,64);
- put(p+96,s->best[0],8);put(p+104,s->best[1],8);put(p+108,checksum(p),4);
+ put(p+96,s->best[0],8);put(p+104,s->best[1],8);put(p+112,checksum(p),4);
  char tmp[512];int n=snprintf(tmp,sizeof tmp,"%s.tmp",path);if(n<0||(unsigned)n>=sizeof tmp)return 0;
  FILE *f=fopen(tmp,"wb");if(!f)return 0;
  int ok=fwrite(p,1,SIZE,f)==SIZE&&fflush(f)==0&&fsync(fileno(f))==0;

@@ -46,8 +46,27 @@ int main(void){
  /* Repeated failed return must not retake or open another PCM. */
  r=(AudioRoute){.state=ROUTE_RETURN,.want_game=1};f=(Fake){.fail_request=1};
  audio_route_tick(&r,&ops,&f,0);audio_route_tick(&r,&ops,&f,1);assert(r.state==ROUTE_RETURN&&r.error&&!f.started&&!f.last);
- f.fail_request=0;audio_route_tick(&r,&ops,&f,2);assert(r.state==ROUTE_WAIT);
+ f.fail_request=0;audio_route_tick(&r,&ops,&f,2);assert(r.state==ROUTE_RETURN&&f.requests==1);
+ audio_route_tick(&r,&ops,&f,500000);assert(r.state==ROUTE_WAIT);
  f.reply=AUDIO_REPLY_PENDING;audio_route_tick(&r,&ops,&f,4000000);assert(r.state==ROUTE_WAIT&&r.error&&!f.started);
+ /* Late Bluetooth/USB grant overwrites the cancellation: no new PCM.
+  * Return again at most every 500 ms, wait for actual removal, then retake. */
+ r=(AudioRoute){0};f=(Fake){0};audio_route_want(&r,1);audio_route_tick(&r,&ops,&f,0);
+ audio_route_want(&r,0);audio_route_tick(&r,&ops,&f,1);audio_route_tick(&r,&ops,&f,2);
+ assert(r.state==ROUTE_WAIT&&f.requests==2&&!f.last);
+ f.reply=AUDIO_REPLY_READY;audio_route_want(&r,1);
+ audio_route_tick(&r,&ops,&f,100000);assert(f.requests==2&&!f.started);
+ audio_route_tick(&r,&ops,&f,500002);assert(f.requests==3&&!f.last&&!f.started);
+ audio_route_tick(&r,&ops,&f,500003);assert(f.requests==3);
+ f.reply=AUDIO_REPLY_PENDING;audio_route_tick(&r,&ops,&f,1000002);assert(f.requests==3);
+ f.reply=AUDIO_REPLY_MISSING;audio_route_tick(&r,&ops,&f,1000003);assert(r.state==ROUTE_SYSTEM);
+ audio_route_tick(&r,&ops,&f,1000004);assert(r.state==ROUTE_TAKE&&f.last==1&&!f.started);
+ /* Never guess USB card or mistake a descriptive line for a card. */
+ unsigned card=99;
+ assert(audio_usb_card(" 0 [Q2 ]: I2S - internal\n 3 [DAC ]: USB-Audio - external\n", &card)&&card==3);
+ assert(!audio_usb_card(" 0 [Q2 ]: I2S - USB-Audio\n",&card));
+ assert(!audio_usb_card(" 1 [A ]: USB-Audio - A\n 2 [B ]: USB-Audio - B\n",&card));
+ assert(!audio_usb_card("--- no soundcards ---\n",&card));
  /* File transport and persisted preference, including malformed replies. */
  const char *path="/tmp/dc-audio-route-test";unlink(path);
  assert(audio_reply_read(path,d,a)==AUDIO_REPLY_MISSING);assert(!audio_pref_read(path));

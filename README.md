@@ -57,3 +57,6 @@ Gem textures are scaled once to the native 33-pixel draw size, transparent row m
 
 ## Idle redraw and panel damage tracking
 The Action timer uses a meter-only update when the visible bar height or warning color changes; full sparkle/hint frames use 100ms Action / 180ms Classic idle cadence, and score gain retains 33ms cadence. The Q2 backend tracks changes for both framebuffer pages and redraws the union needed by the hidden page, without another full-screen cache. Exit logs record full/partial update counts and pixels written for hardware measurements. See [idle rendering](docs/idle-rendering.md).
+
+## Audio handoff reliability
+Late grants after cancellation are explicitly returned at a bounded retry rate (500 ms), without opening PCM or overwriting pending music requests. Failed returns also retry at that rate. The USB selector now requires one identifiable USB-Audio card rather than guessing card 1. Mixer teardown (including ALSA drop/close and DAC mute) stays on the worker thread; only successful join permits firmware ownership return. Partial PCM writes are completed before advancing the next chunk. No changes to game art, timing, preferences or save format. See [audio reliability notes](docs/audio-reliability.md).

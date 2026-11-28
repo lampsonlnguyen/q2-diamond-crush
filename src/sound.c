@@ -124,21 +124,24 @@ static volatile int *map_flag(volatile int *have, const char *path) {
 }
 
 /* "usb": the card /proc/asound/cards lists as USB-Audio, as plughw:N,0 */
-static void usb_device(char *out, unsigned size) {
-    char b[1024];
-    int fd = open("/proc/asound/cards", O_RDONLY | O_CLOEXEC), n = fd >= 0 ? (int)read(fd, b, sizeof b - 1) : 0;
-    if (fd >= 0) close(fd);
-    b[n > 0 ? n : 0] = 0;
-    char *u = strstr(b, "USB-Audio");
-    while (u && u > b && u[-1] != '\n') --u; /* the line's start: " N [id ]: USB-Audio" */
-    snprintf(out, size, "plughw:%d,0", u ? atoi(u) : 1);
+static int usb_device(char *out, unsigned size) {
+    char b[4096];unsigned card;
+    int fd=open("/proc/asound/cards",O_RDONLY|O_CLOEXEC);
+    if(fd<0)return 0;
+    int n=(int)read(fd,b,sizeof b-1);close(fd);
+    if(n<=0||n>=(int)sizeof b-1)return 0;
+    b[n]=0;
+    if(!audio_usb_card(b,&card))return 0;
+    int z=snprintf(out,size,"plughw:%u,0",card);
+    return z>0&&(unsigned)z<size;
 }
 
 static int sound_open(void) {
     char dev[32];
     int err = 0, off = 0;
-    if (!strcmp(snd.device, "usb")) usb_device(dev, sizeof dev);
-    else snprintf(dev, sizeof dev, "%s", snd.device);
+    if (!strcmp(snd.device, "usb")) {
+        if(!usb_device(dev,sizeof dev)){logf_("Sound: no unique USB-Audio card; returning ownership");return 0;}
+    }else snprintf(dev, sizeof dev, "%s", snd.device);
     int jack = !strcmp(dev, "plughw:0,0");
     for (int i = 0; i < (jack ? 20 : 50) && !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED) && (err = snd_pcm_open(&snd.pcm, dev, 0, 0)); ++i)
         snd.pcm = 0, usleep(100000);
@@ -146,6 +149,7 @@ static int sound_open(void) {
         fprintf(stderr, "Sound: can't open %s: %s\n", dev, snd_strerror(err));
         return 0;
     }
+    if(__atomic_load_n(&snd.stop,__ATOMIC_RELAXED))return 0;
     /* S16_LE, RW_INTERLEAVED, stereo, resampled as needed; bluealsa claims its PCM here */
     for (int i = 0; (err = snd_pcm_set_params(snd.pcm, 2, 3, 2, RATE, 1, jack ? LATENCY_JACK : LATENCY_OTHER)) == -EBUSY &&
                     !jack && i < 50 && !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED);
@@ -157,16 +161,24 @@ static int sound_open(void) {
         snd.pcm = 0;
         return 0;
     }
+    if(__atomic_load_n(&snd.stop,__ATOMIC_RELAXED))return 0;
     if (jack && (snd.dac = open(DAC, O_RDWR | O_CLOEXEC)) >= 0)
         ioctl(snd.dac, DAC_PCM, &off), ioctl(snd.dac, DAC_MUTE, &off);
     printf("Sound: %s at %d Hz\n", dev, RATE);
     return 1;
 }
 
+/* All potentially blocking ALSA teardown stays on the mixer thread.
+ * A successful join is proof that PCM and DAC ownership have been released. */
+static void sound_close(void){
+    if(snd.pcm){snd_pcm_drop(snd.pcm);snd_pcm_close(snd.pcm);snd.pcm=0;}
+    int on=1;
+    if(snd.dac>=0){ioctl(snd.dac,DAC_MUTE,&on);close(snd.dac);snd.dac=-1;}
+}
 static void *mixer(void *unused) {
     (void)unused;
     int16_t buf[2 * CHUNK];
-    if (!sound_open()) {__atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);return 0;}
+    if (!sound_open()) {__atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);sound_close();return 0;}
     __atomic_store_n(&snd.opened,1,__ATOMIC_RELAXED);
     unsigned consecutive_errors=0;
     for (unsigned n = 0; !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED); ++n) {
@@ -180,17 +192,23 @@ static void *mixer(void *unused) {
             if (mono) l = r = (l + r) >> 1;
             buf[i] = (int16_t)(swap ? r : l), buf[i + 1] = (int16_t)(swap ? l : r);
         }
-        long w = snd_pcm_writei(snd.pcm, buf, CHUNK);
-        if(w>0)consecutive_errors=0;
-        else {
-            if(w<0)snd_pcm_recover(snd.pcm,(int)w,1);
-            if(++consecutive_errors>=50){
-                logf_("Audio output unavailable; returning ownership");
-                __atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);break;
+        unsigned written=0;
+        while(written<CHUNK&&!__atomic_load_n(&snd.stop,__ATOMIC_RELAXED)){
+            long w=snd_pcm_writei(snd.pcm,buf+2*written,CHUNK-written);
+            if(w>0&&(unsigned long)w<=CHUNK-written){written+=(unsigned)w;consecutive_errors=0;}
+            else{
+                if(w<0&&!__atomic_load_n(&snd.stop,__ATOMIC_RELAXED))snd_pcm_recover(snd.pcm,(int)w,1);
+                if(++consecutive_errors>=50){
+                    logf_("Audio output unavailable; returning ownership");
+                    __atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);
+                    goto done;
+                }
+                usleep(20000);
             }
-            usleep(20000);
         }
     }
+done:
+    sound_close();
     return 0;
 }
 
@@ -227,9 +245,6 @@ int snd_shutdown(void) {
      * The route polls again; on process exit firmware's waitpid restores audio. */
     if (pthread_timedjoin_np(snd.thread, 0, &t)) return 0;
     snd.running = 0;
-    if (snd.pcm) snd_pcm_drop(snd.pcm), snd_pcm_close(snd.pcm), snd.pcm = 0;
-    int on = 1;
-    if (snd.dac >= 0) ioctl(snd.dac, DAC_MUTE, &on), close(snd.dac), snd.dac = -1;
     snd_stop_all();
     __atomic_store_n(&snd.opened,0,__ATOMIC_RELAXED);
     return 1;

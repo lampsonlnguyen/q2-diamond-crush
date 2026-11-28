@@ -4,7 +4,7 @@
 #include <string.h>
 #include <errno.h>
 #include <unistd.h>
-enum { TAKE_US=3000000, OPEN_US=12000000, RETURN_US=3000000 };
+enum { TAKE_US=3000000, OPEN_US=12000000, RETURN_US=3000000, RETRY_US=500000 };
 void audio_route_want(AudioRoute *r,int game){
  game=!!game;if(r->want_game!=game){r->want_game=game;r->error=0;}
 }
@@ -26,7 +26,7 @@ void audio_route_tick(AudioRoute *r,const AudioRouteOps *op,void *ctx,uint64_t n
  case ROUTE_TAKE:
   if(!r->want_game||now>=r->deadline){
    if(r->want_game)r->error=1;
-   r->state=ROUTE_RETURN;break;
+   r->state=ROUTE_RETURN;r->retry_at=0;break;
   }
   if(op->reply(ctx,device,arg)==AUDIO_REPLY_READY){
    if(op->start(ctx,device,arg)){r->state=ROUTE_OPEN;r->deadline=now+OPEN_US;}
@@ -45,17 +45,50 @@ void audio_route_tick(AudioRoute *r,const AudioRouteOps *op,void *ctx,uint64_t n
   if(!r->want_game||op->status(ctx)<0){if(r->want_game)r->error=1;r->state=ROUTE_CLOSE;}
   break;
  case ROUTE_CLOSE:
-  if(op->stop(ctx))r->state=ROUTE_RETURN;
+  if(op->stop(ctx)){r->state=ROUTE_RETURN;r->retry_at=0;}
   break;
  case ROUTE_RETURN:
+  if(now<r->retry_at)break;
+  r->retry_at=now+RETRY_US;
   if(op->request(ctx,0)){r->state=ROUTE_WAIT;r->deadline=now+RETURN_US;}
-  else r->error=1; /* retry safely; no PCM is open */
+  else r->error=1; /* retry at a bounded rate; PCM is closed */
   break;
- case ROUTE_WAIT:
-  if(op->reply(ctx,device,arg)==AUDIO_REPLY_MISSING)r->state=ROUTE_SYSTEM;
-  else if(now>=r->deadline)r->error=1;
+ case ROUTE_WAIT:{
+  int reply=op->reply(ctx,device,arg);
+  if(reply==AUDIO_REPLY_MISSING){r->state=ROUTE_SYSTEM;break;}
+  if(now>=r->deadline)r->error=1;
+  /* Firmware may have read "game" just before our cancellation and
+   * overwritten "music" with a late device grant. Never open it here.
+   * Return that grant again, without rewriting an already pending music
+   * request or spinning on an unresponsive firmware. */
+  if(reply==AUDIO_REPLY_READY&&now>=r->retry_at){
+   r->retry_at=now+RETRY_US;
+   if(op->request(ctx,0))r->deadline=now+RETURN_US;
+   else r->error=1;
+  }
   break;
  }
+ }
+}
+int audio_usb_card(const char *cards,unsigned *card){
+ if(!cards||!card)return 0;
+ unsigned found=0,value=0;
+ for(const char *p=cards;*p;){
+  const char *end=strchr(p,'\n');if(!end)end=p+strlen(p);
+  const char *u=p;while(u<end&&(*u==' '||*u=='\t'))u++;
+  unsigned n=0,digits=0;
+  while(u<end&&*u>='0'&&*u<='9'){if(++digits>3)break;n=n*10+(unsigned)(*u++-'0');}
+  if(digits&&digits<=3&&u<end&&(*u==' '||*u=='[')){
+   const char *kind=strstr(u,"]: USB-Audio");
+   if(kind&&kind<end&&end-kind>=12&&(kind[12]==' '||kind[12]=='\t'||kind+12==end)){
+    if(found)return 0;
+    value=n;found=1;
+   }
+  }
+  p=*end?end+1:end;
+ }
+ if(found)*card=value;
+ return (int)found;
 }
 int audio_reply_parse(const char *line,char device[32],char arg[5]){
  if(!line||!device||!arg)return 0;

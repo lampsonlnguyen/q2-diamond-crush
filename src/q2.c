@@ -314,7 +314,13 @@ static void cleanup(void) {
     original_unload();
     int closed=snd_shutdown();
     if(closed){
-        if(!legacy_audio&&route.state!=ROUTE_SYSTEM&&route.state!=ROUTE_WAIT)audio_request_write(AUDIO_PATH,0);
+        if(!legacy_audio&&route.state!=ROUTE_SYSTEM){
+            char device[32],arg[5];
+            /* WAIT usually already has a pending music request. Only replace
+             * it if firmware overwrote it with a late grant. */
+            if(route.state!=ROUTE_WAIT||audio_reply_read(AUDIO_PATH,device,arg)==AUDIO_REPLY_READY)
+                audio_request_write(AUDIO_PATH,0);
+        }
         void music_stop(void);music_stop();
         void cues_free(void);cues_free();
     }else logf_("Mixer still closing; firmware will restore audio after process exit");

@@ -8,6 +8,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y clang lld gcc make python3 zip libasound2-dev
       - run: make check && make app && make preview
       - run: ./build.sh
+      - run: python3 tools/check_package.py dist/q2-diamond-crush.zip
       - run: readelf -h -l -d build/q2-diamond-crush
       - uses: actions/upload-artifact@v6
         with:

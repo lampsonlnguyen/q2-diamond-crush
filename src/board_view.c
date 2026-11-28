@@ -11,19 +11,20 @@ void cue(unsigned i);
 void cue_volume(unsigned v);
 void music_stop(void);
 int music_start(unsigned volume);
+int music_tick(unsigned volume);
 static unsigned effects=192,music=64;
 static int music_ready;
 #define BX 100
 #define BY 40
 #define CELL 30
-static uint32_t backdrop[VIEW_W*VIEW_H];
-static int load_plane(Zip *z,const char *name,unsigned id,int x,int y,int w,int h){
+static uint32_t backdrop[VIEW_W*VIEW_H],menu_bg[VIEW_W*VIEW_H];
+static int load_plane(uint32_t *dest,Zip *z,const char *name,unsigned id,int x,int y,int w,int h){
  unsigned n,pw,ph; uint32_t pal[256]; const uint8_t *px; Resource res;
  uint8_t *data=zip_read(z,name,&n);
  if(!data)return 0;
  int ok=ro_get(data,n,"aPLN",id,&res)&&ro_plane_bejeweled(res,&pw,&ph,pal,&px);
  if(ok)for(int j=0;j<h;j++)for(int i=0;i<w;i++)
- backdrop[(y+j)*VIEW_W+x+i]=pal[px[(unsigned)j*ph/h*pw+(unsigned)i*pw/w]];
+ dest[(y+j)*VIEW_W+x+i]=pal[px[(unsigned)j*ph/h*pw+(unsigned)i*pw/w]];
  free(data);return ok;
 }
 /* Recreated faceted gem artwork, not original extracted sprites. */
@@ -36,11 +37,11 @@ static void gem_paint(unsigned v,int x,int y){
  static const signed char outlines[7][8][2]={
  {{-8,-12},{8,-12},{12,-8},{12,8},{8,12},{-8,12},{-12,8},{-12,-8}},
  {{0,-13},{8,-10},{12,0},{8,10},{0,13},{-8,10},{-12,0},{-8,-10}},
- {{0,-12},{9,-9},{12,0},{9,9},{0,12},{-9,9},{-12,0},{-9,-9}},
+ {{-5,-12},{5,-12},{12,-5},{12,5},{5,12},{-5,12},{-12,5},{-12,-5}},
  {{0,-13},{7,-6},{13,0},{7,6},{0,13},{-7,6},{-13,0},{-7,-6}},
  {{0,-13},{6,-3},{12,8},{8,11},{0,11},{-8,11},{-12,8},{-6,-3}},
  {{-6,-12},{6,-12},{12,-4},{12,5},{6,12},{-6,12},{-12,5},{-12,-4}},
- {{-8,-11},{8,-11},{11,-8},{11,8},{8,11},{-8,11},{-11,8},{-11,-8}}};
+ {{-12,-8},{12,-8},{11,-4},{8,3},{0,12},{-8,3},{-11,-4},{-12,-6}}};
  if(v<1||v>7)return;
  const signed char (*p)[2]=outlines[v-1];uint32_t c=colors[v];
  for(int i=0;i<8;i++){int j=(i+1)%8;
@@ -88,7 +89,7 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
   if(phase==ANIM_FALL)y-=fall_offset[i]*CELL*(6-progress)/6;
   if((phase==ANIM_SWAP||phase==ANIM_REJECT)&&(i==swap_a||i==swap_b)){
    unsigned j=i==swap_a?swap_b:swap_a;
-   int p=phase==ANIM_REJECT&&progress>3?6-progress:progress;
+   int p=phase==ANIM_REJECT?2*(progress>3?6-progress:progress):progress;
    x+=((int)(j%8)-(int)(i%8))*CELL*p/6;
    y+=((int)(j/8)-(int)(i/8))*CELL*p/6;
   }
@@ -113,7 +114,7 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
  present(fb);
 }
 static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t offset[64],unsigned a,unsigned b,void *ctx){
- if(kind==ANIM_SWAP){chain=0;cue(1);}else if(kind==ANIM_REJECT)cue(2);else if(kind==ANIM_CLEAR){chain++;cue(chain==1?3:chain>6?9:chain+3);}else if(kind==ANIM_FALL)cue(4);
+ if(kind==ANIM_SWAP){chain=0;cue(1);}else if(kind==ANIM_REJECT){chain=0;}else if(kind==ANIM_CLEAR){chain++;cue(chain==1?3:chain>6?9:chain+3);}else if(kind==ANIM_FALL)cue(4);
  Session preview=*(Session *)ctx;preview.game=*g;
  phase=kind;swap_a=a;swap_b=b;clear_mask=mask;fall_offset=offset;
  for(progress=0;progress<=6&&!quit_asked();progress++){
@@ -128,7 +129,7 @@ static void checkpoint(Save *state,const Session *s,int hints){
  if(!save_write("diamond-save.dat",state))logf_("Save failed");
 }
 static void menu_draw(int item,int hints,int pause,int active){
- fill(0x111c31);ui_label(pause?"PAUSED":"BEJEWELED",187,32,3,0xffffff);
+ memcpy(fb,menu_bg,sizeof menu_bg);darken(170);ui_label(pause?"PAUSED":"BEJEWELED",187,32,3,0xffffff);
  char volume[32],track[32];snprintf(volume,sizeof volume,"SFX %u%%",effects*100/256);
  if(music&&!music_ready)snprintf(track,sizeof track,"MUSIC: NO PCM");else snprintf(track,sizeof track,"MUSIC %u%%",music*100/256);
  const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES",volume,track,"EXIT"};
@@ -138,7 +139,8 @@ static void menu_draw(int item,int hints,int pause,int active){
 int game_main(void){
  Zip *z=zip_open("Bejeweled 1.0.ipg");
  if(!z){message("BEJEWELED","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
- int ok=load_plane(z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ if(!load_plane(menu_bg,z,"bejeweled_game2.ro",2,0,0,VIEW_W,VIEW_H))memcpy(menu_bg,backdrop,sizeof menu_bg);
  if(ok&&snd_on())cues_load(z);
  gem_init();
  zip_close(z);
@@ -148,7 +150,7 @@ int game_main(void){
  Session s={0};unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0;
  uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
-  uint64_t now=now_us();unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
+  uint64_t now=now_us();if(music_ready){music_ready=music_tick(music);if(!music_ready)dirty=1;}unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
   if(!menu&&!help){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(12);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(s.action&&!s.over&&now-last_draw>=100000)dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
@@ -183,7 +185,7 @@ int game_main(void){
     if(b==K_NEXT)cursor=(cursor+1)%64;
     dirty=1;
    }
-   if(choose){if(armed){unsigned level=s.level;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);if(moved==1)checkpoint(&state,&s,hints);if(s.level>level){cue(10);render(&s,cursor,0,selected,0);ui_label("LEVEL UP!",187,20,2,0xffdd88);present(fb);for(int wait=0;wait<12&&!quit_asked();wait++)sleep_us(25000);}if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
+   if(choose){if(armed){unsigned level=s.level;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);if(moved==1)checkpoint(&state,&s,hints);else if(moved==0)cue(2);if(s.level>level){cue(10);render(&s,cursor,0,selected,0);ui_label("LEVEL UP!",187,20,2,0xffdd88);present(fb);for(int wait=0;wait<12&&!quit_asked();wait++)sleep_us(25000);}if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
   }
   if(dirty&&!help){if(menu)menu_draw(item,hints,pause,state.active);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now_us();}
   sleep_us(menu||help||s.over?30000:15000);

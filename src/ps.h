@@ -48,6 +48,8 @@ void snd_set(int ch, int vol, int pan);
 void snd_stop(int ch);
 void snd_stop_all(void);
 int snd_on(void);
+int snd_active(int c);
+int snd_music(const Sound *s,int vol);
 
 /* ---------------------------------------------------------------------------------------------
  * zip.c: the .ipg (a zip) */

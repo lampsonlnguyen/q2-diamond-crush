@@ -60,7 +60,7 @@ static struct {
     int dac; /* /dev/shanling_dac on the jack, -1 */
     pthread_t thread;
     int running;
-    volatile int stop, opened;
+    int stop, opened;
     volatile int *mono_on, *swap_on;
 } snd = { .dac = -1 };
 
@@ -91,7 +91,7 @@ static void mix(int16_t *out, unsigned frames) {
                     chan[c].data = 0;
                     break;
                 }
-                pos -= (uint64_t)len << 16;
+                pos %= (uint64_t)len << 16;
             }
             int s = (int)d[pos >> 16] - 128;
             acc[2 * f] += s * l;
@@ -133,7 +133,7 @@ static int sound_open(void) {
     if (!strcmp(snd.device, "usb")) usb_device(dev, sizeof dev);
     else snprintf(dev, sizeof dev, "%s", snd.device);
     int jack = !strcmp(dev, "plughw:0,0");
-    for (int i = 0; i < (jack ? 20 : 50) && !snd.stop && (err = snd_pcm_open(&snd.pcm, dev, 0, 0)); ++i)
+    for (int i = 0; i < (jack ? 20 : 50) && !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED) && (err = snd_pcm_open(&snd.pcm, dev, 0, 0)); ++i)
         snd.pcm = 0, usleep(100000);
     if (!snd.pcm) {
         fprintf(stderr, "Sound: can't open %s: %s\n", dev, snd_strerror(err));
@@ -141,7 +141,7 @@ static int sound_open(void) {
     }
     /* S16_LE, RW_INTERLEAVED, stereo, resampled as needed; bluealsa claims its PCM here */
     for (int i = 0; (err = snd_pcm_set_params(snd.pcm, 2, 3, 2, RATE, 1, jack ? LATENCY_JACK : LATENCY_OTHER)) == -EBUSY &&
-                    !jack && i < 50 && !snd.stop;
+                    !jack && i < 50 && !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED);
          ++i)
         usleep(100000);
     if (err) {
@@ -160,8 +160,8 @@ static void *mixer(void *unused) {
     (void)unused;
     int16_t buf[2 * CHUNK];
     if (!sound_open()) return 0;
-    snd.opened = 1;
-    for (unsigned n = 0; !snd.stop; ++n) {
+    __atomic_store_n(&snd.opened,1,__ATOMIC_RELAXED);
+    for (unsigned n = 0; !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED); ++n) {
         if (!(n % 200)) snd.mono_on = map_flag(snd.mono_on, MONO_FILE), snd.swap_on = map_flag(snd.swap_on, SWAP_FILE);
         pthread_mutex_lock(&lock);
         mix(buf, CHUNK);
@@ -186,15 +186,19 @@ void snd_start(const char *device, const char *volume) {
     }
     snprintf(snd.device, sizeof snd.device, "%s", device);
     snd.gain = gain_for(volume);
-    snd.stop = 0;
+    __atomic_store_n(&snd.stop,0,__ATOMIC_RELAXED);
     snd.running = !pthread_create(&snd.thread, 0, mixer, 0);
 }
 
 int snd_on(void) { return snd.running; }
+int snd_active(int c) {
+ if(c<0||c>=CHANNELS)return 0;
+ pthread_mutex_lock(&lock);int active=chan[c].data!=0;pthread_mutex_unlock(&lock);return active;
+}
 
 void snd_shutdown(void) {
     if (!snd.running) return;
-    snd.stop = 1;
+    __atomic_store_n(&snd.stop,1,__ATOMIC_RELAXED);
     struct timespec t;
     clock_gettime(CLOCK_REALTIME, &t);
     t.tv_sec += 1;
@@ -219,7 +223,7 @@ int snd_play(const Sound *s, int vol, int pan, int loop) {
     /* a free channel, else the one nearest its end that isn't looping */
     int pick = -1;
     unsigned best = 0xffffffffu;
-    for (int c = 0; c < CHANNELS; ++c) {
+    for (int c = 0; c < CHANNELS-1; ++c) {
         if (!chan[c].data) {
             pick = c;
             break;
@@ -258,4 +262,12 @@ void snd_stop_all(void) {
     pthread_mutex_lock(&lock);
     for (int c = 0; c < CHANNELS; ++c) chan[c].data = 0;
     pthread_mutex_unlock(&lock);
+}
+
+int snd_music(const Sound *s,int vol){
+ if(!snd.running||!s||!s->data||!s->len||vol<=0)return -1;
+ int c=CHANNELS-1;pthread_mutex_lock(&lock);
+ chan[c].data=s->data;chan[c].len=s->len;chan[c].pos=0;
+ chan[c].step=(unsigned)(((uint64_t)s->rate<<16)/RATE);chan[c].loop=0;levels(c,vol,0);
+ pthread_mutex_unlock(&lock);return c;
 }

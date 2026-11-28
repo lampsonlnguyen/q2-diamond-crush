@@ -8,7 +8,8 @@ static const char *names[]={"selector","swap","bad","explode","gemongem","combo2
 static unsigned u16(const uint8_t *p){return p[0]|(unsigned)p[1]<<8;}
 static unsigned u32(const uint8_t *p){return u16(p)|u16(p+2)<<16;}
 int wav_decode(const uint8_t *p,unsigned n,Sound *s){
- if(n<12||memcmp(p,"RIFF",4)||memcmp(p+8,"WAVE",4))return 0;
+ if(!p||!s||n<12||memcmp(p,"RIFF",4)||memcmp(p+8,"WAVE",4))return 0;
+ unsigned declared=u32(p+4);if(declared<4||declared>n-8)return 0;n=declared+8;
  unsigned ch=0,rate=0,bits=0,format=0,bytes=0;const uint8_t *data=0;
  for(unsigned i=12;i<=n-8;){
   unsigned len=u32(p+i+4);if(len>n-i-8)return 0;
@@ -18,6 +19,7 @@ int wav_decode(const uint8_t *p,unsigned n,Sound *s){
   i+=8+len;if(len&1){if(i==n)break;i++;}
  }
  if(!data||format!=1||(ch!=1&&ch!=2)||bits!=16||rate<8000||rate>48000)return 0;
+ if(bytes%(2*ch))return 0;
  unsigned frames=bytes/(2*ch);if(!frames||frames>rate*20)return 0;
  uint8_t *out=malloc(frames);if(!out)return 0;
  for(unsigned i=0;i<frames;i++){int a=(int)u16(data+i*ch*2);if(a>=32768)a-=65536;
@@ -56,9 +58,11 @@ int music_start(unsigned volume){
   int ok=fread(p,1,(unsigned)n,f)==(unsigned)n;fclose(f);
   if(!ok){free(p);continue;}
   music_track=(Sound){p,(unsigned)n,22050};
-  music_channel=snd_play(&music_track,(int)volume,0,1);
+  music_channel=snd_music(&music_track,(int)volume);
   if(music_channel>=0)return 1;
   music_stop();return 0;
  }
  return 0;
 }
+
+int music_tick(unsigned volume){return music_channel>=0&&!snd_active(music_channel)?music_start(volume):music_channel>=0;}

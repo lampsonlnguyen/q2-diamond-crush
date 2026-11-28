@@ -42,3 +42,6 @@ See [alpha integration checklist](docs/alpha-integration.md) before tagging a re
 
 ## One-step local resource setup
 Install Pillow and run `python3 tools/prepare_assets.py 'Bejeweled 1.0.ipg' /path/to/.diamond-crush --title /path/to/title.dct` after merging the alpha build onto your SD card. The helper checks the approved title hash, validates the IPG archive, prepares the manual-derived gem textures only if missing/invalid, and preserves an existing valid atlas, saves and audio preference. Music preparation is optional and separate. The original full-resolution menu and gem assets remain unavailable. The tagged release gate now refuses to publish if the approved title is absent; ordinary CI alphas can still be built without it.
+
+## Original runtime texture capture
+See [Fliwheel capture workflow](docs/fliwheel-texture-capture.md). The opt-in host-only hook captures decoded original RGBA uploads, updates, and sampled live texture state from a legally readable original bundle. It does not change Q2 runtime dependencies. Texture maps must be explicitly reviewed before import. No runtime captures have been obtained from the supplied protected IPG.

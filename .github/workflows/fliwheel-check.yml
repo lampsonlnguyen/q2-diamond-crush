@@ -1,0 +1,21 @@
+name: Validate Fliwheel capture hook
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/fliwheel_capture.py'
+      - 'tools/fliwheel_texture_hook.rs'
+      - '.github/workflows/fliwheel-check.yml'
+permissions:
+  contents: read
+jobs:
+  compile-hook:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch pinned public emulator source
+        run: |
+          git clone --no-checkout https://github.com/xXJSONDeruloXx/fliwheel.git /tmp/fliwheel
+          git -C /tmp/fliwheel checkout --detach 110e74aaf509de62e32f0b1fcb7d6c301b69769a
+      - run: python3 tools/fliwheel_capture.py /tmp/fliwheel
+      - run: cargo check --locked --manifest-path /tmp/fliwheel/Cargo.toml -p fliwheel-core

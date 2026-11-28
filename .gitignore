@@ -8,3 +8,7 @@ card/gems.dct
 card/music/
 card/diamond-save.dat*
 card/audio-source.cfg*
+
+*.dctex
+*.dct.provenance.json
+capture/

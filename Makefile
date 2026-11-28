@@ -9,3 +9,10 @@ preview:
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
 .PHONY: check preview
+
+CC ?= cc
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c
+app:
+	mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS)
+.PHONY: app

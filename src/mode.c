@@ -21,8 +21,11 @@ int session_swap_frames(Session *s,unsigned a,unsigned b,Move *out,GameFrame fra
  s->game.score+=m.points*(s->level-1);
  unsigned gain=m.removed*220;
  if(s->action){
-  if(gain>=BONUS_MAX-s->bonus){s->bonus=BONUS_MAX;if(s->level<100)s->level++;}
+  if(gain>=BONUS_MAX-s->bonus)s->bonus=BONUS_MAX;
   else s->bonus+=gain;
+  /* Keep the timer separate from progression: a nearly full timer must not
+   * award a level for every ordinary match. Thresholds are provisional. */
+  while(s->level<100&&s->game.score>=100u*s->level*(s->level+1)/2)s->level++;
  }else{
   s->bonus+=gain;
   while(s->bonus>=BONUS_MAX){s->bonus-=BONUS_MAX;if(s->level<100)s->level++;}

@@ -15,6 +15,8 @@ check: build/menu_font.h
 	/tmp/q2-diamond-crush-title-test
 	cc -Wall -Wextra -Werror -Isrc tests/menu_test.c src/menu.c -o /tmp/q2-diamond-crush-menu-test
 	/tmp/q2-diamond-crush-menu-test
+	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/board_input_test.c src/board_input.c -o /tmp/q2-diamond-crush-input-test
+	/tmp/q2-diamond-crush-input-test
 preview: build/menu_font.h
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
@@ -22,7 +24,7 @@ preview: build/menu_font.h
 .PHONY: check preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c
 app: build/menu_font.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2

@@ -50,8 +50,9 @@ int game_swap_frames(Game *g,unsigned a,unsigned b,Move *out,GameFrame frame,voi
  Game t=*g; if(frame)frame(g,ANIM_SWAP,0,0,a,b,ctx); swap_cells(&t,a,b); uint8_t mask[64]; unsigned base,n;
  while((n=game_matches(&t,mask,&base))){
   if(m.cascades==256)return -1;
-  m.cascades++;m.removed+=n; m.points+=(uint64_t)base*(m.cascades>3?3:m.cascades);
+  m.cascades++;m.removed+=n; uint64_t points=(uint64_t)base*(m.cascades>3?3:m.cascades);m.points+=points;
   if(frame)frame(&t,ANIM_CLEAR,mask,0,a,b,ctx);
+  t.score+=points;
   int8_t offsets[64]={0};
   for(unsigned col=0;col<8;col++){
    int dst=7; for(int row=7;row>=0;row--)if(!mask[row*8+col]){offsets[dst*8+col]=(int8_t)(dst-row);t.cell[dst--*8+col]=t.cell[row*8+col];}
@@ -60,7 +61,7 @@ int game_swap_frames(Game *g,unsigned a,unsigned b,Move *out,GameFrame frame,voi
   }
   if(frame)frame(&t,ANIM_FALL,0,offsets,a,b,ctx);
  }
- t.score+=m.points;*g=t;if(out)*out=m;return 1;
+ *g=t;if(out)*out=m;return 1;
 }
 
 int game_swap(Game *g,unsigned a,unsigned b,Move *out){return game_swap_frames(g,a,b,out,0,0);}

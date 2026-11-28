@@ -46,7 +46,7 @@ def main():
         assert subprocess.run(command,timeout=30).returncode!=0
         # Synthetic fixtures only: seven distinct RGBA tiles.
         colors=[(230,20,20),(20,220,20),(20,20,230),(220,210,20),(180,20,200),(240,120,20),(230,230,230)]
-        (root/'gems.dct').write_bytes(b'DCGEMS01'+b''.join(bytes((*rgb,255))*784 for rgb in colors))
+        (root/'gems.dct').write_bytes(b'DCGEMS01'+b''.join(bytes((*rgb,0 if x<2 or y<2 or x>25 or y>25 else 128 if x==2 or y==2 else 255)) for rgb in colors for y in range(28) for x in range(28)))
         subprocess.run([str(exe),str(root),str(out),'42','0','--move'],check=True,timeout=30)
         frames=sorted(root.glob('board.ppm.*.ppm'))
         assert 30<=len(frames)<=4096, len(frames)

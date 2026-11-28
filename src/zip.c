@@ -251,7 +251,7 @@ Zip *zip_open(const char *path) {
     if(!t||fseek(f,size-tail,SEEK_SET)||fread(t,1,(size_t)tail,f)!=(size_t)tail)goto fail;
     long at=-1;
     for(long i=tail-22;i>=0;i--){
-        if(u32(t+i)==0x06054b50u&&i+22+u16(t+i+20)==tail){at=i;break;}
+        if(u32(t+i)==0x06054b50u&&i+22+(long)u16(t+i+20)==tail){at=i;break;}
     }
     if(at<0)goto fail;
     unsigned count=u16(t+at+10),dsize=u32(t+at+12),doff=u32(t+at+16);

@@ -51,3 +51,6 @@ Bondoki's [Rotating Gems for Match3](https://opengameart.org/content/rotating-ge
 
 ## Resource loading hardening
 The IPG loader now checks central directory bounds, local headers, compression method, member sizes and CRC before accepting assets. Stored resources use a single allocation; initial board and sprite decoding share the same secondary RO read. Original-derived `gems.dct` remains preferred over the optional CC0 atlas. No change to art, gameplay, saves or title. Limits are 8 MiB per compressed or decoded member, 1 MiB central directory and 4096 entries, chosen for the 128 MB Q2. ZIP64/multi-disk archives are not supported. See [resource loader tests](docs/resource-loading.md).
+
+## Animation rendering optimization
+Gem textures are scaled once to the native 33-pixel draw size, transparent row margins are skipped, clipping is computed per sprite, and alpha blending uses exact integer arithmetic. Fade/shrink effects precompute source columns. The renderer retains original pixel sampling and nominal animation timing; original-derived gems remain first choice. Host tests compare 4,000 mixed clipped/faded draws pixel for pixel against the prior algorithm and benchmark 200 boards. The 30,954-byte cache is a small intentional RAM tradeoff; no measured physical-Q2 speedup is claimed. See [renderer optimization](docs/renderer-performance.md).

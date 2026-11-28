@@ -21,6 +21,8 @@ check: build/menu_font.h
 	/tmp/q2-diamond-crush-tutorial-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/gem_atlas_test.c src/gem_atlas.c -o /tmp/q2-diamond-crush-gem-atlas-test
 	/tmp/q2-diamond-crush-gem-atlas-test
+	cc -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/gem_render_test.c src/gem_render.c src/gem_atlas.c -o /tmp/q2-diamond-crush-gem-render-test
+	/tmp/q2-diamond-crush-gem-render-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/hud_test.c src/hud.c src/gem_atlas.c -o /tmp/q2-diamond-crush-hud-test
 	/tmp/q2-diamond-crush-hud-test
 	cc -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/session_stress_test.c src/mode.c src/game.c -o /tmp/q2-diamond-crush-session-stress-test
@@ -50,7 +52,7 @@ preview: build/menu_font.h
 .PHONY: check preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/hud.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/gem_render.c src/hud.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c
 app: build/menu_font.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2

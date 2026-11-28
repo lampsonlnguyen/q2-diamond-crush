@@ -11,6 +11,7 @@
 #include "anim_clock.h"
 #include "tutorial.h"
 #include "gem_atlas.h"
+#include "gem_render.h"
 #include "hud.h"
 #include "cues.h"
 static Tutorial lesson;
@@ -57,34 +58,19 @@ static void scene_load(unsigned level){
 /* Do not silently substitute independently drawn gems. The existing
  * atlas format can also carry higher quality authorized original captures. */
 static uint32_t gem_cache[GEM_COUNT][GEM_PIXELS];
+static GemRender gem_render;
 static int gem_init(void){
- if(gem_atlas_load("gems.dct",gem_cache)){logf_("Loaded player-supplied gem textures");return 1;}
- if(gem_atlas_load("gems-cc0.dct",gem_cache)){logf_("Loaded Bondoki CC0 alternative gem textures (not original)");return 1;}
+ if(gem_atlas_load("gems.dct",gem_cache)){gem_render_init(&gem_render,gem_cache);logf_("Loaded player-supplied gem textures");return 1;}
+ if(gem_atlas_load("gems-cc0.dct",gem_cache)){gem_render_init(&gem_render,gem_cache);logf_("Loaded Bondoki CC0 alternative gem textures (not original)");return 1;}
  logf_("Missing or invalid local and CC0 gem textures; resource preparation required");
  return 0;
 }
 static void gem_draw(unsigned v,int x,int y){
- if(v<1||v>7)return;
- for(int j=0;j<BOARD_GEM_SIZE;j++){
-  int yy=y+j-BOARD_GEM_SIZE/2;if(yy<clip_y0||yy>=clip_y1)continue;
-  for(int i=0;i<BOARD_GEM_SIZE;i++){
-   int xx=x+i-BOARD_GEM_SIZE/2;if(xx<clip_x0||xx>=clip_x1)continue;
-   uint32_t p=gem_cache[v-1][(j*28/BOARD_GEM_SIZE)*28+i*28/BOARD_GEM_SIZE];
-   fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],p);
-  }
- }
+ gem_render_draw(&gem_render,fb,v,x,y,clip_x0,clip_y0,clip_x1,clip_y1);
 }
 static void gem_fade(unsigned v,int x,int y,int size,unsigned opacity){
- if(v<1||v>7||size<1||!opacity)return;
- for(int j=0;j<size;j++){
-  int yy=y+j-size/2;if(yy<clip_y0||yy>=clip_y1)continue;
-  for(int i=0;i<size;i++){
-   int xx=x+i-size/2;if(xx<clip_x0||xx>=clip_x1)continue;
-   uint32_t c=gem_cache[v-1][(j*28/size)*28+i*28/size];
-   unsigned a=c>>24;
-   if(a)fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],((a*opacity/255)<<24)|(c&0xffffffu));
-  }
- }
+ if(v<1||v>GEM_COUNT)return;
+ gem_render_fade(gem_cache[v-1],fb,x,y,size,opacity,clip_x0,clip_y0,clip_x1,clip_y1);
 }
 static void sparkle(int x,int y,int radius,uint32_t color,int alpha){
  line(x-radius,y,x+radius,y,color,alpha);

@@ -16,6 +16,14 @@ unsigned game_matches(const Game *g,uint8_t mask[64],unsigned *base) {
  for(unsigned i=0;i<64;i++)n+=mask[i];
  return n;
 }
+/* Manual: 10/20/30 for sets of 3/4/5, double/triple cascade bonuses.
+ * The exact chain-to-multiplier mapping is a compatibility assumption. */
+uint64_t game_cascade_points(unsigned base,unsigned chain){
+ return (uint64_t)base*(chain>3?3:chain);
+}
+uint64_t game_score_add(uint64_t score,uint64_t points){
+ return points>(uint64_t)-1-score?(uint64_t)-1:score+points;
+}
 static void swap_cells(Game *g,unsigned a,unsigned b){uint8_t t=g->cell[a];g->cell[a]=g->cell[b];g->cell[b]=t;}
 static int adjacent(unsigned a,unsigned b){
  if(a>=64||b>=64)return 0;
@@ -50,9 +58,9 @@ int game_swap_frames(Game *g,unsigned a,unsigned b,Move *out,GameFrame frame,voi
  Game t=*g; if(frame)frame(g,ANIM_SWAP,0,0,a,b,ctx); swap_cells(&t,a,b); uint8_t mask[64]; unsigned base,n;
  while((n=game_matches(&t,mask,&base))){
   if(m.cascades==256)return -1;
-  m.cascades++;m.removed+=n; uint64_t points=(uint64_t)base*(m.cascades>3?3:m.cascades);m.points+=points;
+  m.cascades++;m.removed+=n; uint64_t points=game_cascade_points(base,m.cascades);m.points+=points;
   if(frame)frame(&t,ANIM_CLEAR,mask,0,a,b,ctx);
-  t.score+=points;
+  t.score=game_score_add(t.score,points);
   int8_t offsets[64]={0};
   for(unsigned col=0;col<8;col++){
    int dst=7; for(int row=7;row>=0;row--)if(!mask[row*8+col]){offsets[dst*8+col]=(int8_t)(dst-row);t.cell[dst--*8+col]=t.cell[row*8+col];}

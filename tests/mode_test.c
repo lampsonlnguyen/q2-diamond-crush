@@ -13,5 +13,18 @@ int main(void){
  Session a1,a2;assert(session_start(&a1,1,42));a2=a1;
  for(unsigned i=0;i<1001;i++)session_tick(&a1,1);
  session_tick(&a2,1001);assert(a1.bonus==a2.bonus&&a1.drain_remainder==a2.drain_remainder);
+ /* Charge elapsed animation time without counting it as idle hint time. */
+ assert(session_start(&s,1,42));s.idle_ms=99;
+ unsigned initial=s.bonus;session_charge_animation(&s,1000);
+ assert(s.bonus==initial-100&&s.idle_ms==99);
+ session_charge_animation(&s,9);assert(s.drain_remainder==9);
+ session_charge_animation(&s,1);assert(s.drain_remainder==0&&s.bonus==initial-101);
+ s.bonus=1;session_charge_animation(&s,10);assert(s.over&&s.bonus==0);
+ m=(Move){.points=999};assert(!session_swap(&s,0,1,&m)&&!m.points);
+ assert(session_start(&s,0,42));session_charge_animation(&s,1000000);assert(!s.over&&!s.bonus&&!s.idle_ms);
+ assert(session_score_after(100,50,3)==250);
+ assert(session_score_after((uint64_t)-1-9,10,2)==(uint64_t)-1);
+ assert(session_score_after(0,(uint64_t)-1,2)==(uint64_t)-1);
+ assert(session_start(&s,0,42));s.game.score=(uint64_t)-1-1;s.level=2;assert(game_hint(&s.game,&a,&b));assert(session_swap(&s,a,b,&m)==1&&s.game.score==(uint64_t)-1);
  return 0;
 }

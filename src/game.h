@@ -4,6 +4,8 @@
 enum { BOARD_N=8, GEM_TYPES=7 };
 typedef struct { uint8_t cell[64]; uint32_t rng; uint64_t score; } Game;
 typedef struct { unsigned removed, cascades; uint64_t points; } Move;
+uint64_t game_cascade_points(unsigned base,unsigned chain);
+uint64_t game_score_add(uint64_t score,uint64_t points);
 int game_init(Game *g,uint32_t seed);
 int game_hint(const Game *g,unsigned *a,unsigned *b);
 int game_swap(Game *g,unsigned a,unsigned b,Move *out);

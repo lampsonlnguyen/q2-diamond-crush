@@ -88,6 +88,7 @@ static int phase=-1, progress;
 enum { FRAMES=10 };
 static unsigned swap_a,swap_b,chain;
 static unsigned cascade_points,cascade_cell,cascade_size;
+static uint64_t animation_base_points;
 static const uint8_t *clear_mask;
 static const int8_t *fall_offset;
 static void corners(int x,int y,uint32_t color,int alpha){
@@ -193,11 +194,19 @@ static void render_meter(const Session *s){
  present_region(fb,HUD_METER_X0,HUD_METER_Y0,HUD_METER_X1,HUD_METER_Y1);
 }
 static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t offset[64],unsigned a,unsigned b,void *ctx){
- if(kind==ANIM_SWAP||kind==ANIM_REJECT){chain=0;cue(CUE_SWAP);}else if(kind==ANIM_CLEAR)chain++;
+ if(kind==ANIM_SWAP||kind==ANIM_REJECT){chain=0;animation_base_points=0;cue(CUE_SWAP);}else if(kind==ANIM_CLEAR)chain++;
  Session preview=*(Session *)ctx;preview.game=*g;
- /* Intermediate score is base-game points; display the session-level multiplier. */
- preview.game.score= ((Session *)ctx)->game.score+(g->score-((Session *)ctx)->game.score)*preview.level;
- if(kind==ANIM_CLEAR){uint8_t marks[64];unsigned base;cascade_size=game_matches(g,marks,&base);cue(cue_match(chain,cascade_size));cascade_points=base*(chain>3?3:chain)*preview.level;cascade_cell=0;for(unsigned i=0;i<64;i++)if(mask[i]){cascade_cell=i;break;}}
+ /* Clear displays the score before the current award; fall displays it
+  * afterward. Use the same score rules as the committed session. */
+ preview.game.score=session_score_after(((Session *)ctx)->game.score,animation_base_points,preview.level);
+ if(kind==ANIM_CLEAR){
+  uint8_t marks[64];unsigned base;cascade_size=game_matches(g,marks,&base);
+  cue(cue_match(chain,cascade_size));
+  uint64_t points=game_cascade_points(base,chain);
+  cascade_points=(unsigned)session_score_after(0,points,preview.level);
+  animation_base_points+=points;
+  cascade_cell=0;for(unsigned i=0;i<64;i++)if(mask[i]){cascade_cell=i;break;}
+ }
  phase=kind;swap_a=a;swap_b=b;clear_mask=mask;fall_offset=offset;
  unsigned frame_us=16000;
  if(kind==ANIM_FALL){unsigned deepest=0;for(unsigned i=0;i<64;i++)if((unsigned)offset[i]>deepest)deepest=(unsigned)offset[i];frame_us=10000+deepest*1800;}
@@ -444,7 +453,23 @@ int game_main(void){
    }
    if(choose&&armed&&selected==cursor){armed=0;choose=0;dirty=1;}
    if(choose){if(armed&&!((selected/8==cursor/8&&(selected+1==cursor||cursor+1==selected))||selected+8==cursor||cursor+8==selected)){selected=cursor;choose=0;cue(CUE_SELECT);dirty=1;}}
-   if(choose){if(armed){unsigned level=s.level;uint64_t before=s.game.score;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);tutorial_record(&lesson,moved);if(moved==1){gain_points=s.game.score-before;gain_until=now_us()+900000;checkpoint(&state,&s,hints);}else if(moved==0)cue(CUE_BAD);if(s.level>level){cue(CUE_EXCELLENT);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){compose(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[24];snprintf(lev,sizeof lev,"Level %u",s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over){cue(s.action?CUE_TIMEUP:CUE_NO_MOVES);cue(CUE_GAMEOVER);}last=now_us();armed=0;}else{selected=cursor;armed=1;cue(CUE_SELECT);}dirty=1;}
+   if(choose){if(armed){
+    unsigned level=s.level;uint64_t before=s.game.score;
+    uint64_t swap_started=now_us();
+    int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);
+    unsigned before_drain=s.bonus;
+    uint64_t elapsed=(now_us()-swap_started)/1000;
+    /* The manual specifies a continuing Action countdown. Settle the
+     * atomic move first, then charge real animation time; no mid-cascade
+     * save or interruption. Start/level overlays remain excluded. */
+    session_charge_animation(&s,elapsed>0xffffffffu?0xffffffffu:(unsigned)elapsed);
+    tutorial_record(&lesson,moved);
+    if(moved==1){gain_points=s.game.score-before;gain_until=now_us()+900000;}
+    else if(moved==0)cue(CUE_BAD);
+    else logf_("Cascade limit reached; move rolled back");
+    if(moved==1||s.over)checkpoint(&state,&s,hints);
+    if(s.action&&!s.over&&before_drain>2000&&s.bonus<=2000)cue(CUE_WARNING);
+    if(s.level>level&&!s.over){cue(CUE_EXCELLENT);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){compose(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[24];snprintf(lev,sizeof lev,"Level %u",s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over){cue(s.action?CUE_TIMEUP:CUE_NO_MOVES);cue(CUE_GAMEOVER);}last=now_us();armed=0;}else{selected=cursor;armed=1;cue(CUE_SELECT);}dirty=1;}
   }
   if(!help){
    if(menu){if(dirty){visual_tick++;menu_draw(item,hints,page,state.active);dirty=0;}redraw.valid=0;}

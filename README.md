@@ -12,3 +12,6 @@ Classic and Action modes, automatic saves, best scores, hints, sound effects, op
 
 ## Known limitations
 Recreated gems, approximate scoring and timing, hardware validation and performance measurements pending. No claims of exact iPod emulation or stable hardware release.
+
+## Optional approved title artwork
+Copy `title.dct` from the supplied artwork pack beside `q2app`. The game uses the actual approved purple logo and blue landscape, independently animated center gem and moving orbital highlights. Without the pack the game skips the custom splash. For local regeneration, `python3 tools/prepare_title.py approved.png card` (requires Pillow, NumPy and OpenCV). The build includes `card/title.dct` when present. No mockup or original art is embedded in the repository. Run `build/title-preview card/title.dct 0 title.ppm` for a real renderer preview.

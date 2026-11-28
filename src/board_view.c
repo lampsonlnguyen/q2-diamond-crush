@@ -3,6 +3,7 @@
 #include "ro.h"
 #include "mode.h"
 #include "save.h"
+#include "title.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -163,29 +164,16 @@ static void checkpoint(Save *state,const Session *s,int hints){
  if(s->game.score>state->best[s->action])state->best[s->action]=s->game.score;}
  if(!save_write("diamond-save.dat",state))logf_("Save failed");
 }
-/* Title is separately drawn so the original background remains untouched. */
-static void title_logo(int y){
- const char *name="DIAMOND CRUSH";
- ui_label(name,187,y+3,3,0x390f69);
- ui_label(name,185,y,3,0xb13de0);
- ui_label(name,189,y,3,0xb13de0);
- ui_label(name,187,y-1,3,0xe7a4ff);
- ui_label(name,187,y,3,0xf4caff);
-}
+static int title_ready;
 static void splash(void){
- for(unsigned n=0;n<28&&!quit_asked();n++){
+ if(!title_ready)return; /* Do not show the inaccurate placeholder splash. */
+ for(unsigned n=0;n<40&&!quit_asked();n++){
   int k,a,b,c;if(next_event(&k,&a,&b,&c))break;
-  memcpy(fb,menu_bg,sizeof menu_bg);clip_reset();title_logo(36);
-  for(unsigned i=0;i<5;i++){int x=127+(int)i*30;gem_draw(i+1,x,90);sparkle(x-5,83,2+(int)((n+i)%4),0xffffff,210);}
-  for(unsigned i=0;i<4;i++){int x=90+(int)((n*7+i*47)%190);int y=128+(int)(12*fsin((float)(n+i*5)/5));sparkle(x,y,3,0xd5bcff,160);}
-  gem_draw(1,187,163+(int)(5*fsin((float)n/3)));
-  ui_label("LOADING",187,205,2,0xffffff);
-  rect_frame(117,235,140,7,0xbbaaff,256);rect(119,237,(int)(136*n/27),3,0xe5bbff,256);
-  present(fb);sleep_us(30000);
+  title_frame(fb,n);present(fb);sleep_us(30000);
  }
 }
 static void menu_draw(int item,int hints,int pause,int active){
- memcpy(fb,menu_bg,sizeof menu_bg);darken(125);if(pause)ui_label("PAUSED",187,32,3,0xffffff);else title_logo(32);
+ memcpy(fb,menu_bg,sizeof menu_bg);darken(125);if(pause)ui_label("PAUSED",187,32,3,0xffffff);else if(title_ready)title_header(fb);else ui_label("DIAMOND CRUSH",187,32,3,0xffffff);
  char volume[32],track[32];snprintf(volume,sizeof volume,"SFX %u%%",effects*100/256);
  if(music&&!music_ready)snprintf(track,sizeof track,"MUSIC: NO PCM");else snprintf(track,sizeof track,"MUSIC %u%%",music*100/256);
  const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES",volume,track,"EXIT"};
@@ -203,6 +191,8 @@ int game_main(void){
  if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
  Save state={.hints=1,.effects=192,.music=64};save_read("diamond-save.dat",&state);
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=music_start(music);
+ title_ready=title_load("title.dct");
+ if(!title_ready)logf_("Optional title.dct missing or invalid");
  splash();
  Session s={0};unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0;
  uint64_t last=now_us(),last_draw=0;

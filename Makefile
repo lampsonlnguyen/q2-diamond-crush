@@ -11,13 +11,16 @@ check:
 	/tmp/q2-diamond-crush-animation-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/save_test.c src/save.c src/mode.c src/game.c -o /tmp/q2-diamond-crush-save-test
 	/tmp/q2-diamond-crush-save-test
+	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/title_test.c src/title.c -o /tmp/q2-diamond-crush-title-test
+	/tmp/q2-diamond-crush-title-test
 preview:
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
+	cc -Wall -Wextra -Werror -Isrc tools/title-preview.c src/title.c -o build/title-preview
 .PHONY: check preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c
 app:
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2

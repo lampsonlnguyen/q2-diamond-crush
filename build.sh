@@ -41,6 +41,7 @@ mkdir -p dist/.diamond-crush
 cp build/q2-diamond-crush dist/.diamond-crush/q2-diamond-crush
 python3 tools/icon.py dist/.diamond-crush
 cp card/q2app dist/.diamond-crush/
+if [ -f card/title.dct ]; then cp card/title.dct dist/.diamond-crush/; fi
 cp LICENSE-ChallengerDeep.txt LICENSE dist/.diamond-crush/
 cp card/README.txt dist/.diamond-crush/README.txt
 cd dist && zip -q q2-diamond-crush.zip .diamond-crush/* && cd ..

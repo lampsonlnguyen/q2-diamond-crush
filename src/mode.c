@@ -8,7 +8,9 @@ void session_tick(Session *s,unsigned ms){
  if(s->over)return;
  s->idle_ms=ms>HINT_MS-s->idle_ms?HINT_MS:s->idle_ms+ms;
  if(s->action){
-  uint64_t drain=(uint64_t)ms*(s->level<20?s->level+4:24)/10;
+  /* Preserve fractional drain across ticks without changing the save layout. */
+  uint64_t total=(uint64_t)ms*(s->level<20?s->level+4:24)+s->drain_remainder;
+  uint64_t drain=total/10;s->drain_remainder=(unsigned)(total%10);
   if(drain>=s->bonus){s->bonus=0;s->over=1;}else s->bonus-=(unsigned)drain;
  }
 }

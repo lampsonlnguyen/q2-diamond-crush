@@ -5,8 +5,11 @@
 #include "save.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 void cues_load(Zip *z);
 void cue(unsigned i);
+void cue_volume(unsigned v);
+static unsigned effects=180;
 #define BX 100
 #define BY 40
 #define CELL 30
@@ -25,7 +28,7 @@ static uint32_t shade(uint32_t c,int k){
  unsigned r=((c>>16)&255)*k/100,g=((c>>8)&255)*k/100,b=(c&255)*k/100;
  return ((r>255?255:r)<<16)|((g>255?255:g)<<8)|(b>255?255:b);
 }
-static void gem_draw(unsigned v,int x,int y){
+static void gem_paint(unsigned v,int x,int y){
  static const uint32_t colors[]={0,0xe13c34,0x49ca58,0x3086e8,0xf3d34a,0xb15ae1,0xef9239,0xe7eff8};
  static const signed char outlines[7][8][2]={
  {{-8,-12},{8,-12},{12,-8},{12,8},{8,12},{-8,12},{-12,8},{-12,-8}},
@@ -48,17 +51,37 @@ static void gem_draw(unsigned v,int x,int y){
  }
  line(x-5,y-6,x+1,y-8,0xffffff,205);
 }
+/* Cache the seven procedural gems once; sentinel is outside the RGB range. */
+static uint32_t gem_cache[7][28*28];
+static void gem_init(void){
+ for(unsigned v=1;v<=7;v++){
+  fill(0x01000000u);gem_paint(v,14,14);
+  for(int y=0;y<28;y++)for(int x=0;x<28;x++)gem_cache[v-1][y*28+x]=fb[y*VIEW_W+x];
+ }
+}
+static void gem_draw(unsigned v,int x,int y){
+ if(v<1||v>7)return;
+ for(int j=0;j<28;j++){
+  int yy=y+j-14;if(yy<clip_y0||yy>=clip_y1)continue;
+  for(int i=0;i<28;i++){
+   int xx=x+i-14;if(xx<clip_x0||xx>=clip_x1)continue;
+   uint32_t p=gem_cache[v-1][j*28+i];if(p!=0x01000000u)fb[yy*VIEW_W+xx]=p;
+  }
+ }
+}
 static int phase=-1, progress;
 static unsigned swap_a,swap_b,chain;
 static const uint8_t *clear_mask;
 static const int8_t *fall_offset;
 static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
  const Game *g=&s->game;
- for(unsigned i=0;i<VIEW_W*VIEW_H;i++)fb[i]=backdrop[i];
+ memcpy(fb,backdrop,sizeof backdrop);
  clip_x0=BX;clip_y0=BY;clip_x1=BX+240;clip_y1=BY+240;
  for(unsigned i=0;i<64;i++){
   int x=BX+(int)(i%8)*CELL+15,y=BY+(int)(i/8)*CELL+15;
-  if(phase==ANIM_CLEAR&&clear_mask[i]&&progress>=2)continue;
+  if(phase==ANIM_CLEAR&&clear_mask[i]&&progress>=2){
+   int radius=progress*2;for(int d=0;d<4;d++){int dx=(d&1)?radius:-radius,dy=(d&2)?radius:-radius;rect(x+dx,y+dy,2,2,0xffdd99,256);}continue;
+  }
   if(phase==ANIM_FALL)y-=fall_offset[i]*CELL*(6-progress)/6;
   if((phase==ANIM_SWAP||phase==ANIM_REJECT)&&(i==swap_a||i==swap_b)){
    unsigned j=i==swap_a?swap_b:swap_a;
@@ -82,6 +105,7 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
  int u=BX+(int)(b%8)*CELL+15,v=BY+(int)(b/8)*CELL+15;
  rect_frame(x-14,y-14,28,28,0x66ffff,256);line(x,y,u,v,0x66ffff,256);
  }}
+ if(phase==ANIM_CLEAR&&chain>1)ui_label("COMBO!",52,205,1,0xffdd88);
  if(s->over)ui_label("GAME OVER - CENTRE FOR MENU",187,20,1,0xffffff);
  present(fb);
 }
@@ -102,8 +126,9 @@ static void checkpoint(Save *state,const Session *s,int hints){
 }
 static void menu_draw(int item,int hints,int pause,int active){
  fill(0x111c31);ui_label(pause?"PAUSED":"BEJEWELED",187,32,3,0xffffff);
- const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES","EXIT"};
- for(int i=0;i<7;i++){if(i==item)rect(55,70+i*31,265,27,0x365d83,256);ui_label(items[i],187,76+i*31,2,0xffffff);}
+ char volume[32];snprintf(volume,sizeof volume,"SFX %u%%",effects*100/256);
+ const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES",volume,"EXIT"};
+ for(int i=0;i<8;i++){if(i==item)rect(55,65+i*28,265,25,0x365d83,256);ui_label(items[i],187,70+i*28,2,0xffffff);}
  present(fb);
 }
 int game_main(void){
@@ -111,6 +136,7 @@ int game_main(void){
  if(!z){message("BEJEWELED","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
  int ok=load_plane(z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(z,"bejeweled_game2.ro",1,BX,BY,240,240);
  if(ok&&snd_on())cues_load(z);
+ gem_init();
  zip_close(z);
  if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
  Save state={.hints=1};save_read("diamond-save.dat",&state);
@@ -118,21 +144,22 @@ int game_main(void){
  uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
   uint64_t now=now_us();unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
-  if(!menu&&!help){int was=s.over;unsigned bonus=s.bonus;session_tick(&s,ms);if(!was&&s.over){cue(12);checkpoint(&state,&s,hints);}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(now-last_draw>=100000)dirty=1;}
+  if(!menu&&!help){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(12);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(s.action&&!s.over&&now-last_draw>=100000)dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
-   if(help){if(k=='k'&&a){help=0;dirty=1;}continue;}
+   if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
    if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
-    while(travel>=5){if(menu)item=(item+1)%7;else cursor=(cursor+1)%64;travel-=5;}
-    while(travel<=-5){if(menu)item=(item+6)%7;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
+    while(travel>=5){if(menu)item=(item+1)%8;else cursor=(cursor+1)%64;travel-=5;}
+    while(travel<=-5){if(menu)item=(item+7)%8;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
    int choose=k=='k'&&a&&b==K_CENTRE;
-   if(menu&&k=='t'&&a=='u'&&c>=70&&c<287&&b>=55&&b<320){item=(c-70)/31;choose=1;}
+   if(menu&&k=='t'&&a=='u'&&c>=65&&c<289&&b>=55&&b<320){item=(c-65)/28;choose=1;}
    if(menu){
     if(k=='k'&&a&&b==K_RETURN){if(pause){menu=0;pause=0;dirty=1;}else {checkpoint(&state,&s,hints);return 0;}}
-    if(k=='k'&&a&&b==K_PREV)item=(item+6)%7;
-    if(k=='k'&&a&&b==K_NEXT)item=(item+1)%7;
+    if(k=='k'&&a&&b==K_PREV)item=(item+7)%8;
+    if(k=='k'&&a&&b==K_NEXT)item=(item+1)%8;
     if(choose){
-     if(item==6){checkpoint(&state,&s,hints);return 0;}
+     if(item==6){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(0);}
+     if(item==7){checkpoint(&state,&s,hints);return 0;}
      if(item==3){hints=!hints;checkpoint(&state,&s,hints);}
      if(item==4){help=1;message("HOW TO PLAY","Wheel selects a gem. Centre selects it, then choose a neighboring gem and press centre to swap. Match three or more. Return pauses.");}
      if(item==5){char label[128];snprintf(label,sizeof label,"Classic: %llu\nAction: %llu",(unsigned long long)state.best[0],(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
@@ -152,8 +179,8 @@ int game_main(void){
    }
    if(choose){if(armed){unsigned level=s.level;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);if(moved==1)checkpoint(&state,&s,hints);if(s.level>level)cue(10);if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
   }
-  if(dirty&&!help){if(menu)menu_draw(item,hints,pause,state.active);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now;}
-  sleep_us(15000);
+  if(dirty&&!help){if(menu)menu_draw(item,hints,pause,state.active);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now_us();}
+  sleep_us(menu||help||s.over?30000:15000);
  }
  checkpoint(&state,&s,hints);
  return 0;

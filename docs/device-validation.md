@@ -1,0 +1,3 @@
+# M9–M14 validation
+
+Software changes: fail cleanly when app directory or input socket is unavailable; release framebuffer mapping on exit; cache seven gem textures; redraw Classic mode on input or hint transition rather than continuously; retain fractional Action timer drain; add SFX volume control and combo/clear effects. SFX volume is session-only. Original gem sprites and M4A music are not recovered or implemented. Hardware tests remain required: launch and exit, framebuffer orientation, wheel directions and touchscreen, wired/Bluetooth/USB audio and return to music, save/resume, Home shortcut pane icon, memory and battery. No measurements or original timing parity claimed.

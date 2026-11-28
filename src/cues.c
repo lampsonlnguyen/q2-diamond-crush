@@ -29,5 +29,7 @@ void cues_load(Zip *z){for(unsigned i=0;i<sizeof names/sizeof *names;i++){
  char path[64];snprintf(path,sizeof path,"audio/%s.wav",names[i]);unsigned n;uint8_t *p=zip_read(z,path,&n);
  if(p){wav_decode(p,n,&cues[i]);free(p);}
 }}
-void cue(unsigned i){if(i<sizeof cues/sizeof *cues)snd_play(&cues[i],180,0,0);}
+static unsigned effects=180;
+void cue_volume(unsigned v){effects=v>256?256:v;}
+void cue(unsigned i){if(i<sizeof cues/sizeof *cues)snd_play(&cues[i],(int)effects,0,0);}
 void cues_free(void){snd_stop_all();for(unsigned i=0;i<sizeof cues/sizeof *cues;i++){free((void *)cues[i].data);cues[i]=(Sound){0};}}

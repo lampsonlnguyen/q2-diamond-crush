@@ -12,7 +12,7 @@ static int valid(const Save *s){
  if(s->active<0||s->active>1||s->hints<0||s->hints>1)return 0;
  if(!s->active)return 1;
  const Session *g=&s->session;
- if(g->action<0||g->action>1||g->over||!g->game.rng||!g->level||g->level>100||g->bonus>BONUS_MAX||g->idle_ms>HINT_MS||(g->action&&!g->bonus))return 0;
+ if(g->action<0||g->action>1||g->over||!g->game.rng||!g->level||g->level>100||g->drain_remainder>9||g->bonus>BONUS_MAX||g->idle_ms>HINT_MS||(g->action&&!g->bonus))return 0;
  for(unsigned i=0;i<64;i++)if(!g->game.cell[i]||g->game.cell[i]>GEM_TYPES)return 0;
  uint8_t mask[64];unsigned base;return !game_matches(&g->game,mask,&base)&&game_hint(&g->game,0,0);
 }
@@ -20,7 +20,7 @@ int save_read(const char *path,Save *s){
  FILE *f=fopen(path,"rb");if(!f)return 0;
  uint8_t p[SIZE];int ok=fread(p,1,SIZE,f)==SIZE&&fgetc(f)==EOF&&!ferror(f);fclose(f);
  if(!ok||memcmp(p,"DC01",4)||get(p+112,4)!=checksum(p))return 0;
- Save t={0};t.active=p[4];t.hints=p[5];t.session.action=p[6];
+ Save t={0};t.active=p[4];t.hints=p[5];t.session.action=p[6];t.session.drain_remainder=p[7];
  t.session.level=(unsigned)get(p+8,4);t.session.bonus=(unsigned)get(p+12,4);t.session.idle_ms=(unsigned)get(p+16,4);
  t.session.game.rng=(uint32_t)get(p+20,4);t.session.game.score=get(p+24,8);
  memcpy(t.session.game.cell,p+32,64);t.best[0]=get(p+96,8);
@@ -30,7 +30,7 @@ int save_read(const char *path,Save *s){
 }
 int save_write(const char *path,const Save *s){
  if(!valid(s))return 0;
- uint8_t p[SIZE]={0};memcpy(p,"DC01",4);p[4]=s->active;p[5]=s->hints;p[6]=s->session.action;
+ uint8_t p[SIZE]={0};memcpy(p,"DC01",4);p[4]=s->active;p[5]=s->hints;p[6]=s->session.action;p[7]=(uint8_t)s->session.drain_remainder;
  put(p+8,s->session.level,4);put(p+12,s->session.bonus,4);put(p+16,s->session.idle_ms,4);
  put(p+20,s->session.game.rng,4);put(p+24,s->session.game.score,8);memcpy(p+32,s->session.game.cell,64);
  put(p+96,s->best[0],8);put(p+104,s->best[1],8);put(p+112,checksum(p),4);

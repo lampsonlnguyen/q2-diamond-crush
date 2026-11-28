@@ -114,6 +114,8 @@ void present(const uint32_t *frame) {
 static void fb_close(void) {
     if (!fbd.open) return;
     if (fbd.var[5] != fbd.y0) fbd.var[5] = fbd.y0, ioctl(fbd.fd, FBIOPAN_DISPLAY, fbd.var);
+    munmap(fbd.mem, fbd.fix[5]);
+    close(fbd.fd); fbd.fd = -1;
     fbd.open = 0; /* demo repaints the whole screen once we have gone */
 }
 
@@ -266,7 +268,7 @@ int main(int argc, char **argv) {
     char *slash = strrchr(dir, '/');
     if (slash) *slash = 0;
     else snprintf(dir, sizeof dir, "%s", APP_DIR);
-    chdir(dir);
+    if (chdir(dir)) { perror("App directory"); return 1; }
     if (freopen(LOG_FILE, "w", stdout)) setvbuf(stdout, 0, _IONBF, 0);
     if (freopen(LOG_FILE, "a", stderr)) setvbuf(stderr, 0, _IONBF, 0);
     printf("diamond-crush %s: started in %s, sound %s %s\n", VERSION, dir, argc > 1 ? argv[1] : "-",
@@ -278,7 +280,7 @@ int main(int argc, char **argv) {
                 fbd.var[8], fbd.fix[11], fbd.fix[5], errno);
         return 1;
     }
-    if (!input_open()) fprintf(stderr, "No input socket at %s (errno %d)\n", INPUT_SOCK, errno);
+    if (!input_open()) { fprintf(stderr, "No input socket at %s (errno %d)\n", INPUT_SOCK, errno); cleanup(); return 1; }
     /* If memory runs out, the kernel should end the game, never Q2 Pod (demo) */
     FILE *oom = fopen("/proc/self/oom_score_adj", "w");
     if (oom) fputs("1000", oom), fclose(oom);

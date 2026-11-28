@@ -2,7 +2,7 @@
 #define DIAMOND_MODE_H
 #include "game.h"
 enum { BONUS_MAX=10000, HINT_MS=5000 };
-typedef struct { Game game; unsigned level,bonus,idle_ms; int action,over; } Session;
+typedef struct { Game game; unsigned level,bonus,idle_ms,drain_remainder; int action,over; } Session;
 int session_start(Session *s,int action,uint32_t seed);
 void session_tick(Session *s,unsigned ms);
 int session_swap(Session *s,unsigned a,unsigned b,Move *m);

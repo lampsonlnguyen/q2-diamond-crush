@@ -292,7 +292,7 @@ static void cleanup(void) {
     original_unload();
     int closed=snd_shutdown();
     if(closed){
-        if(!legacy_audio&&route.state!=ROUTE_SYSTEM)audio_request_write(AUDIO_PATH,0);
+        if(!legacy_audio&&route.state!=ROUTE_SYSTEM&&route.state!=ROUTE_WAIT)audio_request_write(AUDIO_PATH,0);
         void music_stop(void);music_stop();
         void cues_free(void);cues_free();
     }else logf_("Mixer still closing; firmware will restore audio after process exit");

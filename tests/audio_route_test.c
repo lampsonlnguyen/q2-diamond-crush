@@ -32,6 +32,22 @@ int main(void){
  /* Unsupported firmware: timeout cancels, never starts PCM, never loops takes. */
  r=(AudioRoute){0};f=(Fake){0};audio_route_want(&r,1);audio_route_tick(&r,&ops,&f,0);audio_route_tick(&r,&ops,&f,3000000);audio_route_tick(&r,&ops,&f,3000001);
  assert(r.state==ROUTE_WAIT&&r.error&&!f.started&&!f.last);audio_route_tick(&r,&ops,&f,3000002);audio_route_tick(&r,&ops,&f,3000003);assert(f.requests==2&&audio_route_status(&r)==AUDIO_ERROR);
+ /* Device open failure and output loss both require confirmed close. */
+ r=(AudioRoute){0};f=(Fake){0};audio_route_want(&r,1);audio_route_tick(&r,&ops,&f,0);
+ f.reply=AUDIO_REPLY_READY;audio_route_tick(&r,&ops,&f,1);f.status=-1;audio_route_tick(&r,&ops,&f,2);
+ assert(r.state==ROUTE_CLOSE&&r.error);audio_route_tick(&r,&ops,&f,3);assert(f.requests==1);
+ f.closed=1;audio_route_tick(&r,&ops,&f,4);audio_route_tick(&r,&ops,&f,5);assert(f.last==0&&r.state==ROUTE_WAIT);
+ f.reply=AUDIO_REPLY_MISSING;audio_route_tick(&r,&ops,&f,6);assert(r.state==ROUTE_SYSTEM&&r.error);
+ audio_route_want(&r,0);assert(!r.error);audio_route_want(&r,1);audio_route_tick(&r,&ops,&f,7);
+ f.reply=AUDIO_REPLY_READY;f.status=1;audio_route_tick(&r,&ops,&f,8);audio_route_tick(&r,&ops,&f,9);assert(r.state==ROUTE_GAME);
+ f.status=-1;audio_route_tick(&r,&ops,&f,10);assert(r.state==ROUTE_CLOSE&&r.error);
+ audio_route_tick(&r,&ops,&f,11);assert(r.state==ROUTE_CLOSE&&f.last==1);
+ f.closed=1;audio_route_tick(&r,&ops,&f,12);audio_route_tick(&r,&ops,&f,13);assert(r.state==ROUTE_WAIT&&f.last==0);
+ /* Repeated failed return must not retake or open another PCM. */
+ r=(AudioRoute){.state=ROUTE_RETURN,.want_game=1};f=(Fake){.fail_request=1};
+ audio_route_tick(&r,&ops,&f,0);audio_route_tick(&r,&ops,&f,1);assert(r.state==ROUTE_RETURN&&r.error&&!f.started&&!f.last);
+ f.fail_request=0;audio_route_tick(&r,&ops,&f,2);assert(r.state==ROUTE_WAIT);
+ f.reply=AUDIO_REPLY_PENDING;audio_route_tick(&r,&ops,&f,4000000);assert(r.state==ROUTE_WAIT&&r.error&&!f.started);
  /* File transport and persisted preference, including malformed replies. */
  const char *path="/tmp/dc-audio-route-test";unlink(path);
  assert(audio_reply_read(path,d,a)==AUDIO_REPLY_MISSING);assert(!audio_pref_read(path));

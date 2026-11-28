@@ -168,6 +168,7 @@ static void *mixer(void *unused) {
     int16_t buf[2 * CHUNK];
     if (!sound_open()) {__atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);return 0;}
     __atomic_store_n(&snd.opened,1,__ATOMIC_RELAXED);
+    unsigned consecutive_errors=0;
     for (unsigned n = 0; !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED); ++n) {
         if (!(n % 200)) snd.mono_on = map_flag(snd.mono_on, MONO_FILE), snd.swap_on = map_flag(snd.swap_on, SWAP_FILE);
         pthread_mutex_lock(&lock);
@@ -180,7 +181,15 @@ static void *mixer(void *unused) {
             buf[i] = (int16_t)(swap ? r : l), buf[i + 1] = (int16_t)(swap ? l : r);
         }
         long w = snd_pcm_writei(snd.pcm, buf, CHUNK);
-        if (w < 0 && snd_pcm_recover(snd.pcm, (int)w, 1) < 0) usleep(20000);
+        if(w>0)consecutive_errors=0;
+        else {
+            if(w<0)snd_pcm_recover(snd.pcm,(int)w,1);
+            if(++consecutive_errors>=50){
+                logf_("Audio output unavailable; returning ownership");
+                __atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);break;
+            }
+            usleep(20000);
+        }
     }
     return 0;
 }

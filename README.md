@@ -37,3 +37,5 @@ The Volume menu uses the firmware's card-game volume interface when it acknowled
 
 ## Audio source (Q2 Pod audio=2)
 Options > Audio Source switches between Game (original sound effects and optional game music) and System (leave playback to Q2 Pod; game sounds muted). The selection persists in `audio-source.cfg`, independent of DC02 saves. The app waits for the firmware's audio grant before opening ALSA and closes the mixer/PCM before returning ownership. Local-player playback is restored by firmware; Spotify/radio may remain paused. Touch/swipe or wheel/Centre still operate the board in System mode; playback keys may belong to the system. This is an explicit source setting, not exact original automatic music coexistence. Requires Q2 Pod firmware supporting audio=2; older builds may be silent or have legacy exclusive audio. No root access, no audio mixing across separate PCM owners.
+
+See [alpha integration checklist](docs/alpha-integration.md) before tagging a release; a successful build does not establish original-game parity or physical audio routing.

@@ -68,8 +68,12 @@ int audio_reply_parse(const char *line,char device[32],char arg[5]){
   int z=snprintf(msg,sizeof msg,"v 0 %s",space);
   if(z<0||z>=(int)sizeof msg||!card_volume_parse(msg,&level,parsed))return 0;
  }
- if(strcmp(b,"plughw:0,0")&&strcmp(b,"plug:bluealsa")&&strcmp(b,"usb"))return 0;
- snprintf(device,32,"%s",b);memcpy(arg,parsed,sizeof parsed);return 1;
+ const char *allowed;
+ if(!strcmp(b,"plughw:0,0"))allowed="plughw:0,0";
+ else if(!strcmp(b,"plug:bluealsa"))allowed="plug:bluealsa";
+ else if(!strcmp(b,"usb"))allowed="usb";
+ else return 0;
+ strcpy(device,allowed);memcpy(arg,parsed,sizeof parsed);return 1;
 }
 static int write_atomic(const char *path,const char *value){
  char tmp[192];int n=snprintf(tmp,sizeof tmp,"%s.app-tmp",path);

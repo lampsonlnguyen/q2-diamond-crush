@@ -335,7 +335,7 @@ static void menu_draw(int item,int hints,int page,int active){
  MenuEntry entries[8];unsigned count=menu_entries(entries,page,active,hints);
  for(unsigned i=0;i<count;i++)menu_button(fb,entries[i].label,(int)i,(int)i==item,1);
  if(page==MENU_OPTIONS||page==MENU_VOLUME){
-  const char *notice=audio_state==AUDIO_SWITCHING?"Switching audio...":audio_state==AUDIO_ERROR?"Audio unavailable; switch source to retry":audio_system?"System music; game sounds muted":music&&!music_ready?"Music files not installed":"";
+  const char *notice=audio_state==AUDIO_SWITCHING?"Switching audio...":audio_state==AUDIO_ERROR?"Audio unavailable; switch source":audio_system?"System music; game sounds muted":music&&!music_ready?"Music files not installed":"";
   if(*notice)menu_text(fb,notice,187,263,0xdce6ff);
  }
  present(fb);
@@ -408,7 +408,7 @@ int game_main(void){
      if(act==ACT_MASTER_UP||act==ACT_MASTER_DOWN){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)clampi(level+(act==ACT_MASTER_UP?10:-10),0,100));}
      else if(act==ACT_BRIGHTNESS){platform_dim_set(!platform_dim());}
      else if(act==ACT_EFFECTS){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(CUE_SELECT);checkpoint(&state,&s,hints);}
-     else if(act==ACT_AUDIO_SOURCE){if(platform_audio_select(!audio_system)){audio_system=!audio_system;if(!audio_pref_write(AUDIO_PREF,audio_system))logf_("Audio source preference not saved");}else logf_("System music requires audio=2 firmware");}
+     else if(act==ACT_AUDIO_SOURCE){if(platform_audio_select(!audio_system)){audio_system=!audio_system;music_stop();music_ready=0;if(!audio_pref_write(AUDIO_PREF,audio_system))logf_("Audio source preference not saved");}else logf_("System music requires audio=2 firmware");}
      else if(act==ACT_MUSIC){music=music?0:64;if(audio_state==AUDIO_GAME&&!audio_system)music_ready=music_volume(music);checkpoint(&state,&s,hints);}
      else if(act==ACT_EXIT){checkpoint(&state,&s,hints);return 0;}
      else if(act==ACT_HINTS){hints=!hints;checkpoint(&state,&s,hints);}

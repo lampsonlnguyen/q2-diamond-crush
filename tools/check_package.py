@@ -4,6 +4,13 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     prefix=".diamond-crush/"
     for name in ("q2app","q2-diamond-crush","README.txt","LICENSE","LICENSE-ChallengerDeep.txt"):
         assert z.read(prefix+name)
+    assert len(z.namelist())==len(set(z.namelist())), "duplicate package entries"
+    for name in z.namelist():
+        assert name.startswith(prefix) and ".." not in name.split("/") and "\\" not in name, name
+    manifest=dict(line.split("=",1) for line in z.read(prefix+"q2app").decode().splitlines() if "=" in line)
+    assert manifest.get("name")=="Diamond Crush" and manifest.get("game")=="1" and manifest.get("audio")=="2", "audio2 manifest required"
+    assert manifest.get("root")!="1"
+    assert not any(n.endswith(("diamond-save.dat","audio-source.cfg","menu.dct")) for n in z.namelist()), "do not overwrite player state or install obsolete menu art"
     elf=z.read(prefix+"q2-diamond-crush")
     assert elf[:6]==b"\x7fELF\x01\x01" and struct.unpack_from("<H",elf,18)[0]==8
     for name,size in (("icon.png",52),("icon-40.png",40),("pane.png",96)):

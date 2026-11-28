@@ -241,6 +241,7 @@ static int input_open(void) {
 
 static void cleanup(void) {
     
+    void music_stop(void); music_stop();
     snd_shutdown();
     void cues_free(void); cues_free();
     fb_close();

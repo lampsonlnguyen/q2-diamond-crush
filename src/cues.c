@@ -33,3 +33,32 @@ static unsigned effects=180;
 void cue_volume(unsigned v){effects=v>256?256:v;}
 void cue(unsigned i){if(i<sizeof cues/sizeof *cues)snd_play(&cues[i],(int)effects,0,0);}
 void cues_free(void){snd_stop_all();for(unsigned i=0;i<sizeof cues/sizeof *cues;i++){free((void *)cues[i].data);cues[i]=(Sound){0};}}
+
+/* Optional user-prepared unsigned mono PCM, one track resident at a time. */
+static Sound music_track;
+static int music_channel=-1;
+static unsigned music_index=0;
+void music_stop(void){
+ if(music_channel>=0)snd_stop(music_channel);
+ music_channel=-1;free((void *)music_track.data);music_track=(Sound){0};
+}
+int music_start(unsigned volume){
+ music_stop();if(!volume||!snd_on())return 0;
+ for(unsigned attempt=0;attempt<3;attempt++){
+  char path[32];unsigned track=1+(music_index++%3);
+  snprintf(path,sizeof path,"music/m%u.pcm",track);
+  FILE *f=fopen(path,"rb");if(!f)continue;
+  if(fseek(f,0,SEEK_END)){fclose(f);continue;}
+  long n=ftell(f);
+  if(n<=0||n>5*1024*1024||fseek(f,0,SEEK_SET)){fclose(f);continue;}
+  uint8_t *p=malloc((unsigned)n);
+  if(!p){fclose(f);return 0;}
+  int ok=fread(p,1,(unsigned)n,f)==(unsigned)n;fclose(f);
+  if(!ok){free(p);continue;}
+  music_track=(Sound){p,(unsigned)n,22050};
+  music_channel=snd_play(&music_track,(int)volume,0,1);
+  if(music_channel>=0)return 1;
+  music_stop();return 0;
+ }
+ return 0;
+}

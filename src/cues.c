@@ -1,10 +1,20 @@
 /* Runtime IPG PCM conversion for the Zuma mono mixer. */
-#include "ps.h"
+#include "cues.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-static Sound cues[15];
-static const char *names[]={"selector","swap","bad","explode","gemongem","combo2","combo3","combo4","combo5","combo6","excellent","warning","timeup","nomoremoves","gamestart"};
+static Sound cues[CUE_COUNT];
+static const char *const names[CUE_COUNT]={
+ "selector","swap","bad","explode","gemongem","combo2","combo3","combo4","combo5","combo6",
+ "excellent","warning","timeup","nomoremoves","gamestart",
+ "gotset","gotsetbig","combo2big","combo3big","combo4big","combo5big","combo6big","go","gameover"
+};
+const char *cue_name(Cue i){return (unsigned)i<CUE_COUNT?names[i]:0;}
+Cue cue_match(unsigned chain,unsigned count){
+ if(chain<2)return count>=4?CUE_SET_BIG:CUE_SET;
+ unsigned n=chain>6?6:chain;
+ return (Cue)((count>=4?CUE_COMBO2_BIG:CUE_COMBO2)+n-2);
+}
 static unsigned u16(const uint8_t *p){return p[0]|(unsigned)p[1]<<8;}
 static unsigned u32(const uint8_t *p){return u16(p)|u16(p+2)<<16;}
 int wav_decode(const uint8_t *p,unsigned n,Sound *s){
@@ -29,11 +39,11 @@ int wav_decode(const uint8_t *p,unsigned n,Sound *s){
 }
 void cues_load(Zip *z){for(unsigned i=0;i<sizeof names/sizeof *names;i++){
  char path[64];snprintf(path,sizeof path,"audio/%s.wav",names[i]);unsigned n;uint8_t *p=zip_read(z,path,&n);
- if(p){wav_decode(p,n,&cues[i]);free(p);}
+ if(p){if(!wav_decode(p,n,&cues[i]))logf_("Invalid original cue: %s",path);free(p);}else logf_("Missing original cue: %s",path);
 }}
 static unsigned effects=180;
 void cue_volume(unsigned v){effects=v>256?256:v;}
-void cue(unsigned i){if(i<sizeof cues/sizeof *cues)snd_play(&cues[i],(int)effects,0,0);}
+void cue(Cue i){if((unsigned)i<CUE_COUNT&&cues[i].data&&effects)snd_play(&cues[i],(int)effects,0,0); }
 void cues_free(void){snd_stop_all();for(unsigned i=0;i<sizeof cues/sizeof *cues;i++){free((void *)cues[i].data);cues[i]=(Sound){0};}}
 
 /* Optional user-prepared unsigned mono PCM, one track resident at a time. */

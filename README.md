@@ -21,3 +21,6 @@ The existing native application is a compatibility prototype, not a faithful bin
 
 ## Optional original-manual gem textures
 Run `python3 tools/prepare_gems.py 'Bejeweled 1.0.ipg' card/gems.dct --preview gems.png` (Pillow). Or generate the same file directly in the installed card folder. The source is the player's exact English manual screenshot, not the original sprite atlas; the mask and upsampling are recreated. The alpha renderer uses this pack when present and otherwise retains legacy prototype gems. No proprietary pixels are committed. Build includes card/gems.dct only when locally present. Original high-resolution atlas recovery remains outstanding.
+
+## Fidelity policy
+Only the name and approved title screen are intentionally customized. Gameplay, menus, sound, art and animations should match the original; the current neutral menu and incomplete gem/animation resources are temporary, not approved redesigns. `menu.dct` is no longer used or packaged. Original WAV match, large-match, cascade, start and game-over cues are loaded from the supplied IPG. Their trigger mapping is reconstructed from observed gameplay and filenames, not an exact recovered original event table.

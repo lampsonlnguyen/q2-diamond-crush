@@ -25,6 +25,8 @@ check: build/menu_font.h
 	/tmp/q2-diamond-crush-hud-test
 	cc -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/session_stress_test.c src/mode.c src/game.c -o /tmp/q2-diamond-crush-session-stress-test
 	/tmp/q2-diamond-crush-session-stress-test
+	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/cues_test.c src/cues.c -o /tmp/q2-diamond-crush-cues-test
+	/tmp/q2-diamond-crush-cues-test
 preview: build/menu_font.h
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview

@@ -232,12 +232,17 @@ static void start_effect(const Session *s,unsigned cursor){
   present(fb);sleep_us(25000);
  }
 }
+enum { ACTION_CHECKPOINT_US=10000000 };
+static uint64_t last_checkpoint;
 static void checkpoint(Save *state,const Session *s,int hints){
  if(lesson.stage!=TUTORIAL_OFF)return;
  state->hints=hints;state->effects=effects;state->music=music;
  if(s->level){state->session=*s;state->active=!s->over;
  if(s->game.score>state->best[s->action])state->best[s->action]=s->game.score;}
- if(!save_write("diamond-save.dat",state))logf_("Save failed");
+ int saved=save_write("diamond-save.dat",state);
+ if(saved==SAVE_WRITE_FAILED)logf_("Save failed; keeping last committed checkpoint");
+ else if(saved==SAVE_WRITE_UNSYNCED)logf_("Save published; SD directory sync unavailable");
+ last_checkpoint=now_us();
 }
 static int title_ready;
 static int asset_notice(const char *body){
@@ -321,7 +326,9 @@ static void menu_draw(int item,int hints,int page,int active){
 }
 int game_main(void){
  splash_begin();
- Save state={.hints=1,.effects=192,.music=64};save_read("diamond-save.dat",&state);
+ Save state={.hints=1,.effects=192,.music=64};
+ int saved=save_read("diamond-save.dat",&state);
+ if(saved==SAVE_BACKUP)logf_("Recovered last valid backup checkpoint");
  audio_system=audio_pref_read(AUDIO_PREF);
  if(!platform_audio_select(audio_system)){audio_system=0;platform_audio_select(0);logf_("Legacy launch: system music handoff unavailable");}
  int cues_loaded=0;
@@ -349,7 +356,7 @@ int game_main(void){
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
  Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN;
- uint64_t last=now_us();IdleRedraw redraw={0};
+ uint64_t last=now_us();last_checkpoint=last;IdleRedraw redraw={0};
  while(!quit_asked()){
   uint64_t now=now_us();
   int route_now=platform_audio_poll();
@@ -397,7 +404,7 @@ int game_main(void){
       if(tutorial_begin(&lesson,&s)){meter_reset();scene_load(1);game_hint(&s.game,&cursor,0);armed=0;travel=0;touch_origin=64;gain_until=0;menu=0;last=now_us();}
      }
      else if(act==ACT_SCORES){char label[128];snprintf(label,sizeof label,"Classic: %llu\nAction: %llu",(unsigned long long)state.best[0],(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
-     else if(act==ACT_CONTINUE){if(pause||state.active){if(!pause){s=state.session;scene_load(s.level);meter_reset();}menu=0;pause=0;page=MENU_MAIN;armed=0;touch_origin=64;last=now_us();}}
+     else if(act==ACT_CONTINUE){if(pause||state.active){if(!pause){s=state.session;scene_load(s.level);meter_reset();}menu=0;pause=0;page=MENU_MAIN;armed=0;touch_origin=64;last=now_us();last_checkpoint=last;}}
      else if(act==ACT_MAIN){checkpoint(&state,&s,hints);pause=0;page=MENU_MAIN;item=0;}
      else if(act==ACT_VOLUME||act==ACT_OPTIONS){parent=page;page=act==ACT_VOLUME?MENU_VOLUME:MENU_OPTIONS;item=0;}
      else if(act==ACT_BACK){page=parent;item=0;}
@@ -455,6 +462,10 @@ int game_main(void){
     }
    }
   }else redraw.valid=0;
+  /* Only stable live Action boards need time-only checkpoints. Classic
+   * progress, settings, pause, game-over and normal exit already save. */
+  if(!menu&&!help&&!s.over&&s.action&&lesson.stage==TUTORIAL_OFF&&now_us()-last_checkpoint>=ACTION_CHECKPOINT_US)
+   checkpoint(&state,&s,hints);
   sleep_us(menu||help||s.over?30000:15000);
  }
  tutorial_end(&lesson,&s);

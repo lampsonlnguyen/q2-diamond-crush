@@ -11,3 +11,5 @@ Options > Audio Source: Game or System. System mode leaves music to Q2 Pod and m
 A missing/invalid gem atlas or original sprite bank now shows an actionable error instead of drawing substitute assets. Return exits without overwriting the save.
 
 Optional alternative: gems-cc0.dct (Bondoki CC0) works when no valid local gems.dct is present. Local original-derived gems take priority. Keep the provenance JSON with the alternative atlas. Original IPG still required.
+
+Save recovery: keep diamond-save.dat and diamond-save.dat.bak during updates. The previous validated checkpoint is used only if the main save is missing or damaged. Action mode also saves every 10 seconds. Sudden power loss can still lose the last checkpoint; normal Return-hold exit is preferable.

@@ -4,6 +4,8 @@
 #include "mode.h"
 #include <stdio.h>
 #include <stdlib.h>
+void cues_load(Zip *z);
+void cue(unsigned i);
 #define BX 100
 #define BY 40
 #define CELL 30
@@ -46,7 +48,7 @@ static void gem_draw(unsigned v,int x,int y){
  line(x-5,y-6,x+1,y-8,0xffffff,205);
 }
 static int phase=-1, progress;
-static unsigned swap_a,swap_b;
+static unsigned swap_a,swap_b,chain;
 static const uint8_t *clear_mask;
 static const int8_t *fall_offset;
 static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
@@ -83,6 +85,7 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
  present(fb);
 }
 static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t offset[64],unsigned a,unsigned b,void *ctx){
+ if(kind==ANIM_SWAP){chain=0;cue(1);}else if(kind==ANIM_REJECT)cue(2);else if(kind==ANIM_CLEAR){chain++;cue(chain==1?3:chain>6?9:chain+3);}else if(kind==ANIM_FALL)cue(4);
  Session preview=*(Session *)ctx;preview.game=*g;
  phase=kind;swap_a=a;swap_b=b;clear_mask=mask;fall_offset=offset;
  for(progress=0;progress<=6&&!quit_asked();progress++){
@@ -100,13 +103,14 @@ int game_main(void){
  Zip *z=zip_open("Bejeweled 1.0.ipg");
  if(!z){message("BEJEWELED","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
  int ok=load_plane(z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ if(ok&&snd_on())cues_load(z);
  zip_close(z);
  if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
  Session s={0};unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=1,help=0;
  uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
   uint64_t now=now_us();unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
-  if(!menu&&!help){session_tick(&s,ms);if(now-last_draw>=100000)dirty=1;}
+  if(!menu&&!help){int was=s.over;unsigned bonus=s.bonus;session_tick(&s,ms);if(!was&&s.over)cue(12);else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(now-last_draw>=100000)dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
    if(help){if(k=='k'&&a){help=0;dirty=1;}continue;}
@@ -125,7 +129,7 @@ int game_main(void){
      if(item==3){help=1;message("HOW TO PLAY","Wheel selects a gem. Centre selects it, then choose a neighboring gem and press centre to swap. Match three or more. Return pauses.");}
      if(item==0||item==1){
       if(pause&&item==1){pause=0;item=0;}
-      else {if(!pause){if(!session_start(&s,item==1,(uint32_t)now))return 1;cursor=0;armed=0;}menu=0;pause=0;}
+      else {if(!pause){if(!session_start(&s,item==1,(uint32_t)now))return 1;cursor=0;armed=0;cue(14);}menu=0;pause=0;}
      }
     }
     dirty=1;continue;
@@ -138,7 +142,7 @@ int game_main(void){
     if(b==K_NEXT)cursor=(cursor+1)%64;
     dirty=1;
    }
-   if(choose){if(armed){session_swap_frames(&s,selected,cursor,0,animate,&s);last=now_us();armed=0;}else{selected=cursor;armed=1;}dirty=1;}
+   if(choose){if(armed){unsigned level=s.level;session_swap_frames(&s,selected,cursor,0,animate,&s);if(s.level>level)cue(10);if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
   }
   if(dirty&&!help){if(menu)menu_draw(item,hints,pause);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now;}
   sleep_us(15000);

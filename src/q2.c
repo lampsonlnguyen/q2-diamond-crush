@@ -239,6 +239,8 @@ static int input_open(void) {
 
 static void cleanup(void) {
     
+    snd_shutdown();
+    void cues_free(void); cues_free();
     fb_close();
     if (sock >= 0) close(sock), sock = -1, unlink(INPUT_SOCK);
 }
@@ -295,6 +297,7 @@ int main(int argc, char **argv) {
     if (black) present(black), present(black), free(black);
     
 
+    snd_start(argc > 1 ? argv[1] : "-", argc > 2 ? argv[2] : "-");
     uint64_t t0 = now_us();
     int status = game_main();
     printf("Ended after %llu s\n", (unsigned long long)((now_us() - t0) / 1000000));

@@ -1,0 +1,56 @@
+#include "game.h"
+#include <string.h>
+static unsigned random_gem(Game *g) {
+ uint32_t x=g->rng; x^=x<<13; x^=x>>17; x^=x<<5; g->rng=x; return 1+x%GEM_TYPES;
+}
+unsigned game_matches(const Game *g,uint8_t mask[64],unsigned *base) {
+ unsigned n=0; *base=0; memset(mask,0,64);
+ for(unsigned axis=0;axis<2;axis++) for(unsigned line=0;line<8;line++){
+  for(unsigned p=0;p<8;){
+   unsigned i=axis?p*8+line:line*8+p, q=p+1, step=axis?8:1;
+   while(q<8 && g->cell[i]==g->cell[i+(q-p)*step])q++;
+   if(g->cell[i] && q-p>=3){ *base+=10*(q-p-2); for(unsigned j=p;j<q;j++)mask[i+(j-p)*step]=1; }
+   p=q;
+  }
+ }
+ for(unsigned i=0;i<64;i++)n+=mask[i];
+ return n;
+}
+static void swap_cells(Game *g,unsigned a,unsigned b){uint8_t t=g->cell[a];g->cell[a]=g->cell[b];g->cell[b]=t;}
+static int adjacent(unsigned a,unsigned b){
+ if(a>=64||b>=64)return 0;
+ return (a/8==b/8&&(a+1==b||b+1==a))||a+8==b||b+8==a;
+}
+static int legal(const Game *g,unsigned a,unsigned b){
+ if(!adjacent(a,b)||g->cell[a]==g->cell[b])return 0;
+ Game t=*g; uint8_t m[64]; unsigned base; swap_cells(&t,a,b);
+ game_matches(&t,m,&base); return m[a]||m[b];
+}
+int game_hint(const Game *g,unsigned *a,unsigned *b){
+ for(unsigned i=0;i<64;i++) for(unsigned d=0;d<2;d++){
+  unsigned j=i+(d?8:1); if(legal(g,i,j)){if(a)*a=i;if(b)*b=j;return 1;}
+ } return 0;
+}
+int game_init(Game *g,uint32_t seed){
+ memset(g,0,sizeof *g);g->rng=seed?seed:1;
+ for(unsigned attempt=0;attempt<256;attempt++){
+  for(unsigned i=0;i<64;i++){
+   unsigned v; do{v=random_gem(g);}while((i%8>=2&&g->cell[i-1]==v&&g->cell[i-2]==v)||(i>=16&&g->cell[i-8]==v&&g->cell[i-16]==v));
+   g->cell[i]=(uint8_t)v;
+  }
+  if(game_hint(g,0,0))return 1;
+ } return 0;
+}
+int game_swap(Game *g,unsigned a,unsigned b,Move *out){
+ Move m={0}; if(out)*out=m; if(!legal(g,a,b))return 0;
+ Game t=*g; swap_cells(&t,a,b); uint8_t mask[64]; unsigned base,n;
+ while((n=game_matches(&t,mask,&base))){
+  if(m.cascades==256)return -1;
+  m.cascades++;m.removed+=n; m.points+=(uint64_t)base*(m.cascades>3?3:m.cascades);
+  for(unsigned col=0;col<8;col++){
+   int dst=7; for(int row=7;row>=0;row--)if(!mask[row*8+col])t.cell[dst--*8+col]=t.cell[row*8+col];
+   while(dst>=0)t.cell[dst--*8+col]=(uint8_t)random_gem(&t);
+  }
+ }
+ t.score+=m.points;*g=t;if(out)*out=m;return 1;
+}

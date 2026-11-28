@@ -22,6 +22,7 @@ STRICT="-Wall -Wextra -Wno-unused-parameter -Werror"
 
 rm -rf build/obj
 mkdir -p build/obj
+python3 tools/menu_font.py build/menu_font.h
 python3 sysroot/stubs/gen.py build/stubs
 for src in src/*.c; do
     clang $COMMON -nostdlibinc -isystem sysroot/include $STRICT -c "$src" -o build/obj/$(basename "$src" .c).o
@@ -41,7 +42,9 @@ mkdir -p dist/.diamond-crush
 cp build/q2-diamond-crush dist/.diamond-crush/q2-diamond-crush
 python3 tools/icon.py dist/.diamond-crush
 cp card/q2app dist/.diamond-crush/
-if [ -f card/title.dct ]; then cp card/title.dct dist/.diamond-crush/; fi
+for asset in title.dct menu.dct; do
+    if [ -f "card/$asset" ]; then cp "card/$asset" dist/.diamond-crush/; fi
+done
 cp LICENSE-ChallengerDeep.txt LICENSE dist/.diamond-crush/
 cp card/README.txt dist/.diamond-crush/README.txt
 cd dist && zip -q q2-diamond-crush.zip .diamond-crush/* && cd ..

@@ -1,4 +1,4 @@
-check:
+check: build/menu_font.h
 	cc -Wall -Wextra -Werror -Isrc tests/ro_test.c src/ro.c -o /tmp/q2-diamond-crush-ro-test
 	/tmp/q2-diamond-crush-ro-test
 	cc -Wall -Wextra -Werror -Isrc tests/bejeweled_test.c src/ro.c -o /tmp/q2-diamond-crush-palette-test
@@ -13,15 +13,20 @@ check:
 	/tmp/q2-diamond-crush-save-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/title_test.c src/title.c -o /tmp/q2-diamond-crush-title-test
 	/tmp/q2-diamond-crush-title-test
-preview:
+	cc -Wall -Wextra -Werror -Isrc tests/menu_test.c src/menu.c -o /tmp/q2-diamond-crush-menu-test
+	/tmp/q2-diamond-crush-menu-test
+preview: build/menu_font.h
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
 	cc -Wall -Wextra -Werror -Isrc tools/title-preview.c src/title.c -o build/title-preview
 .PHONY: check preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c
-app:
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c
+app: build/menu_font.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2
 .PHONY: app
+
+build/menu_font.h: tools/menu_font.py
+	python3 tools/menu_font.py $@

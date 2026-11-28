@@ -4,6 +4,7 @@
 #include "mode.h"
 #include "save.h"
 #include "title.h"
+#include "menu.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -173,11 +174,11 @@ static void splash(void){
  }
 }
 static void menu_draw(int item,int hints,int pause,int active){
- memcpy(fb,menu_bg,sizeof menu_bg);darken(125);if(pause)ui_label("PAUSED",187,32,3,0xffffff);else if(title_ready)title_header(fb);else ui_label("DIAMOND CRUSH",187,32,3,0xffffff);
- char volume[32],track[32];snprintf(volume,sizeof volume,"SFX %u%%",effects*100/256);
- if(music&&!music_ready)snprintf(track,sizeof track,"MUSIC: NO PCM");else snprintf(track,sizeof track,"MUSIC %u%%",music*100/256);
- const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES",volume,track,"EXIT"};
- for(int i=0;i<9;i++){if(i==item)rect(55,60+i*26,265,24,0x365d83,256);ui_label(items[i],187,65+i*26,2,0xffffff);}
+ if(!menu_art(fb)){memcpy(fb,menu_bg,sizeof menu_bg);darken(125);if(title_ready)title_header(fb);else menu_text(fb,"Diamond Crush",187,32,0xffffff);}
+ char volume[32],track[32];snprintf(volume,sizeof volume,"Effects: %u%%",effects*100/256);
+ if(music&&!music_ready)snprintf(track,sizeof track,"Music: no PCM");else snprintf(track,sizeof track,"Music: %u%%",music*100/256);
+ const char *items[]={pause?"Resume":active?"Continue Game":"No Saved Game",pause?"Main Menu":"Start Classic Game","Start Action Game",hints?"Hints: On":"Hints: Off","Help","High Scores",volume,track,"Exit"};
+ for(int i=0;i<9;i++)menu_button(fb,items[i],i,i==item,i!=0||pause||active);
  present(fb);
 }
 int game_main(void){
@@ -191,6 +192,7 @@ int game_main(void){
  if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
  Save state={.hints=1,.effects=192,.music=64};save_read("diamond-save.dat",&state);
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=music_start(music);
+ menu_art_load("menu.dct");
  title_ready=title_load("title.dct");
  if(!title_ready)logf_("Optional title.dct missing or invalid");
  splash();
@@ -206,7 +208,7 @@ int game_main(void){
     while(travel>=5){if(menu)item=(item+1)%9;else cursor=(cursor+1)%64;travel-=5;}
     while(travel<=-5){if(menu)item=(item+8)%9;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
    int choose=k=='k'&&a&&b==K_CENTRE;
-   if(menu&&k=='t'&&a=='u'&&c>=60&&c<294&&b>=55&&b<320){item=(c-60)/26;choose=1;}
+   if(menu&&k=='t'&&a=='u'&&c>=MENU_TOP&&c<MENU_TOP+9*MENU_STEP&&b>=MENU_LEFT&&b<MENU_LEFT+MENU_WIDTH&&(c-MENU_TOP)%MENU_STEP<23){item=(c-MENU_TOP)/MENU_STEP;choose=1;}
    if(menu){
     if(k=='k'&&a&&b==K_RETURN){if(pause){menu=0;pause=0;dirty=1;}else {checkpoint(&state,&s,hints);return 0;}}
     if(k=='k'&&a&&b==K_PREV)item=(item+8)%9;

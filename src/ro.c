@@ -76,3 +76,15 @@ static int sprite_decode(Resource bank,unsigned id,uint32_t *out,unsigned cap,un
 
 int ro_sprite(Resource bank,unsigned id,uint32_t *out,unsigned cap,unsigned *w,unsigned *h){return sprite_decode(bank,id,out,cap,w,h,0);}
 int ro_sprite_menu(Resource bank,unsigned id,uint32_t *out,unsigned cap,unsigned *w,unsigned *h){return sprite_decode(bank,id,out,cap,w,h,1);}
+/* Bejeweled image planes use little-endian RGB565, not Zuma's RGBA4444. */
+int ro_plane_bejeweled(Resource r,unsigned *w,unsigned *h,uint32_t pal[256],const uint8_t **pixels){
+ if(!r.data||!w||!h||!pal||!pixels||r.size<532||be16(r.data)!=20||be16(r.data+16)!=8)return 0;
+ unsigned width=be16(r.data+10),height=be16(r.data+12);
+ if(!width||!height||width>1024||height>1024||r.size!=532+width*height)return 0;
+ for(unsigned i=0;i<256;i++){
+  const uint8_t *p=r.data+20+i*2;
+  unsigned c=p[0]|((unsigned)p[1]<<8);
+  pal[i]=0xff000000u|((c>>11)*255/31<<16)|(((c>>5)&63)*255/63<<8)|((c&31)*255/31);
+ }
+ *w=width;*h=height;*pixels=r.data+532;return 1;
+}

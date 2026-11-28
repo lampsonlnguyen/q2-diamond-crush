@@ -1,5 +1,5 @@
-#ifndef ZUMA_RO_H
-#define ZUMA_RO_H
+#ifndef DIAMOND_RO_H
+#define DIAMOND_RO_H
 #include <stdint.h>
 typedef struct { const uint8_t *data; unsigned size; } Resource;
 int ro_get(const uint8_t *data,unsigned size,const char kind[4],unsigned id,Resource *out);
@@ -7,4 +7,5 @@ int ro_plane(Resource r,unsigned *w,unsigned *h,uint32_t pal[256],const uint8_t 
 int ro_sprite(Resource bank,unsigned id,uint32_t *out,unsigned cap,unsigned *w,unsigned *h);
 /* Title menu palettes store little-endian RGBA4444 entries. */
 int ro_sprite_menu(Resource bank,unsigned id,uint32_t *out,unsigned cap,unsigned *w,unsigned *h);
+int ro_plane_bejeweled(Resource r,unsigned *w,unsigned *h,uint32_t pal[256],const uint8_t **pixels);
 #endif

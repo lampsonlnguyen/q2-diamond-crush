@@ -5,6 +5,7 @@
 #include "save.h"
 #include "title.h"
 #include "menu.h"
+#include "original.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -97,6 +98,12 @@ enum { FRAMES=10 };
 static unsigned swap_a,swap_b,chain;
 static const uint8_t *clear_mask;
 static const int8_t *fall_offset;
+static void corners(int x,int y,uint32_t color,int alpha){
+ for(int dy=-1;dy<=1;dy+=2)for(int dx=-1;dx<=1;dx+=2){
+  int u=x+dx*14,v=y+dy*14;
+  line(u,v,u-dx*6,v,color,alpha);line(u,v,u,v-dy*6,color,alpha);
+ }
+}
 static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
  const Game *g=&s->game;
  memcpy(fb,backdrop,sizeof backdrop);
@@ -125,29 +132,32 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
   unsigned v=g->cell[i]; if(v<1||v>7)continue;
   gem_draw(v,x,y);
   if(phase<0&&!s->over&&i==(visual_tick/3)%64&&visual_tick%3!=2)sparkle(x-5,y-7,visual_tick%3?4:2,0xffffff,220);
-  if(armed&&i==selected)rect_frame(x-14,y-14,28,28,0xffdd44,256);
-  if(phase<0&&i==cursor)rect_frame(x-15,y-15,30,30,armed?0xffdd44:0xffffff,256);
+  if(armed&&i==selected)corners(x,y,0xffdd44,256);
+  if(phase<0&&i==cursor)corners(x,y,armed?0xffdd44:0xffffff,256);
  }
  clip_reset();
  char label[40];snprintf(label,sizeof label,"%llu",(unsigned long long)g->score);
- ui_label("SCORE",52,115,1,0xffffff);ui_label(label,52,130,1,0xffffff);
- ui_label(armed?"SELECT NEIGHBOR":"CENTRE TO SELECT",220,290,1,0xffffff);
- snprintf(label,sizeof label,"LEVEL %u",s->level);ui_label(label,52,158,1,0xffffff);
- rect(38,178,48,12,0x12152a,256);rect_frame(38,178,48,12,0xa5b7e8,256);
- int width=(int)(44u*s->bonus/BONUS_MAX);
- for(int y=0;y<8;y++)rect(40,180+y,width,1,s->bonus<2000&&s->action?0xe75544:shade(0x55cc77,145-y*10),256);
- if(width>0)rect(40+(int)(visual_tick%(unsigned)width),180,1,8,0xffffff,120);
+ /* Original manual and footage place a score capsule and a vertical bonus
+  * meter at the left. Their frame art is recreated; lettering uses RO sprites. */
+ for(int y=0;y<32;y++)rect(14,43+y,78,1,shade(0x334eae,145-y*3),240);
+ rect_frame(14,43,78,32,0xa6c7ff,256);
+ if(original_ready()){original_number(fb,53,48,g->score,150);original_message(fb,53,81,165,105);original_number(fb,53,98,s->level,112);}
+ else {menu_text(fb,label,53,50,0xffffff);snprintf(label,sizeof label,"Level %u",s->level);menu_text(fb,label,53,81,0xffffff);}
+ rect(39,121,25,157,0x09182e,230);rect_frame(39,121,25,157,0x9bbaff,256);
+ int height=(int)(151u*s->bonus/BONUS_MAX);
+ for(int x=0;x<19;x++)rect(42+x,275-height,1,height,shade(s->bonus<2000&&s->action?0xf44b35:0x57baff,70+(x<9?x:18-x)*10),256);
+ if(height>0)rect(42,275-height,19,2,0xe3f8ff,200);
  if(phase<0&&hints&&s->idle_ms>=HINT_MS&&!s->over&&!armed){unsigned a,b;if(game_hint(g,&a,&b)){
  int x=BX+(int)(a%8)*CELL+15,y=BY+(int)(a/8)*CELL+15;
  int u=BX+(int)(b%8)*CELL+15,v=BY+(int)(b/8)*CELL+15;
  int pulse=100+(int)(visual_tick%6)*25;
- rect_frame(x-14,y-14,28,28,0x66ffff,pulse);rect_frame(u-14,v-14,28,28,0x66ffff,pulse);
+ corners(x,y,0x66ffff,pulse);corners(u,v,0x66ffff,pulse);
  int px=x+(u-x)*(int)(visual_tick%5)/4,py=y+(v-y)*(int)(visual_tick%5)/4;
  sparkle(px,py,5,0xffffff,256);
  }}
- if(phase==ANIM_CLEAR&&chain>1){snprintf(label,sizeof label,"COMBO X%u",chain);ui_label(label,52,205,1,0xffdd88);}
- if(phase<0&&gain_until>now_us()){snprintf(label,sizeof label,"+%llu",(unsigned long long)gain_points);ui_label(label,52,95-(int)((gain_until-now_us())/100000),1,0xffdd88);}
- if(s->over)ui_label("GAME OVER - CENTRE FOR MENU",187,20,1,0xffffff);
+ if(phase==ANIM_CLEAR&&chain>1){if(original_ready())original_message(fb,220,10,167,160);else menu_text(fb,"Excellent!",220,10,0xffdd88);}
+ if(phase<0&&gain_until>now_us()){int y=25-(int)((gain_until-now_us())/100000);if(original_ready())original_number(fb,220,y,gain_points,135);else {snprintf(label,sizeof label,"+%llu",(unsigned long long)gain_points);menu_text(fb,label,220,y,0xffdd88);}}
+ if(s->over){rect(100,112,240,75,0x09152b,215);if(original_ready()){original_message(fb,220,121,s->action?163:162,256);original_message(fb,220,153,164,190);}else menu_text(fb,"Game Over",220,142,0xffffff);}
  present(fb);
 }
 static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t offset[64],unsigned a,unsigned b,void *ctx){
@@ -218,6 +228,9 @@ int game_main(void){
  if(!z){message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
  int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
  if(!load_plane(menu_bg,z,"bejeweled_game2.ro",2,0,0,VIEW_W,VIEW_H))memcpy(menu_bg,backdrop,sizeof menu_bg);
+ unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
+ if(!original_load(resource_data,resource_size))logf_("Original numeral and message graphics unavailable");
+ free(resource_data);
  if(ok&&snd_on())cues_load(z);
  gem_init();
  zip_close(z);
@@ -275,7 +288,7 @@ int game_main(void){
     if(b==K_NEXT)cursor=(cursor+1)%64;
     dirty=1;
    }
-   if(choose){if(armed){unsigned level=s.level;uint64_t before=s.game.score;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);if(moved==1){gain_points=s.game.score-before;gain_until=now_us()+900000;checkpoint(&state,&s,hints);}else if(moved==0)cue(2);if(s.level>level){cue(10);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){render(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);ui_label("LEVEL UP!",187,130,3,0xffdd88);char lev[24];snprintf(lev,sizeof lev,"LEVEL %u",s.level);ui_label(lev,187,163,2,0xffffff);sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
+   if(choose){if(armed){unsigned level=s.level;uint64_t before=s.game.score;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);if(moved==1){gain_points=s.game.score-before;gain_until=now_us()+900000;checkpoint(&state,&s,hints);}else if(moved==0)cue(2);if(s.level>level){cue(10);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){render(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[24];snprintf(lev,sizeof lev,"Level %u",s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over)cue(s.action?12:13);last=now_us();armed=0;}else{selected=cursor;armed=1;cue(0);}dirty=1;}
   }
   if(dirty&&!help){visual_tick++;if(menu)menu_draw(item,hints,page,state.active);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now_us();}
   sleep_us(menu||help||s.over?30000:15000);

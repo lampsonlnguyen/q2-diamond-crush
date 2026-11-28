@@ -5,3 +5,5 @@ Optional gems.dct: place beside q2app for original-manual screenshot-derived tex
 The custom title.dct is used only for the launch/title screen. menu.dct is ignored. Original menu art remains unresolved.
 
 Volume uses Q2 Pod native requests where supported. Brightness uses temporary minimum dim; the firmware restores system brightness on exit. Original Game Music Auto is not yet supported.
+
+Options > Audio Source: Game or System. System mode leaves music to Q2 Pod and mutes game sound. Requires firmware audio=2 support. The preference is saved independently of game saves. Touch/swipe or wheel/Centre controls the board while system music owns playback keys.

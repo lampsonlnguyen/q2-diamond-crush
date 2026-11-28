@@ -166,7 +166,7 @@ static int sound_open(void) {
 static void *mixer(void *unused) {
     (void)unused;
     int16_t buf[2 * CHUNK];
-    if (!sound_open()) return 0;
+    if (!sound_open()) {__atomic_store_n(&snd.opened,-1,__ATOMIC_RELAXED);return 0;}
     __atomic_store_n(&snd.opened,1,__ATOMIC_RELAXED);
     for (unsigned n = 0; !__atomic_load_n(&snd.stop,__ATOMIC_RELAXED); ++n) {
         if (!(n % 200)) snd.mono_on = map_flag(snd.mono_on, MONO_FILE), snd.swap_on = map_flag(snd.swap_on, SWAP_FILE);
@@ -186,6 +186,8 @@ static void *mixer(void *unused) {
 }
 
 void snd_start(const char *device, const char *volume) {
+    if(snd.running)return;
+    __atomic_store_n(&snd.opened,0,__ATOMIC_RELAXED);
     snd.ok = device && device[0] && strcmp(device, "-");
     if (!snd.ok) {
         printf("Sound: none (no output given)\n");
@@ -199,23 +201,29 @@ void snd_start(const char *device, const char *volume) {
 
 void snd_system_volume(const char *arg){__atomic_store_n(&snd.gain,gain_for(arg),__ATOMIC_RELAXED);}
 int snd_on(void) { return snd.running; }
+int snd_status(void){return snd.running?__atomic_load_n(&snd.opened,__ATOMIC_RELAXED):-1;}
 int snd_active(int c) {
  if(c<0||c>=CHANNELS)return 0;
  pthread_mutex_lock(&lock);int active=chan[c].data!=0||(c==CHANNELS-1&&music_stream.file!=0);pthread_mutex_unlock(&lock);return active;
 }
 
-void snd_shutdown(void) {
-    if (!snd.running) return;
+int snd_shutdown(void) {
+    if (!snd.running) return 1;
     __atomic_store_n(&snd.stop,1,__ATOMIC_RELAXED);
     struct timespec t;
     clock_gettime(CLOCK_REALTIME, &t);
-    t.tv_sec += 1;
-    /* an output that takes no sound can hold the writer in ALSA: leave it, the process ends */
-    if (pthread_timedjoin_np(snd.thread, 0, &t)) return;
+    t.tv_nsec+=20000000L;
+    if(t.tv_nsec>=1000000000L){t.tv_nsec-=1000000000L;t.tv_sec++;}
+    /* Never give firmware ownership while the mixer is still in ALSA.
+     * The route polls again; on process exit firmware's waitpid restores audio. */
+    if (pthread_timedjoin_np(snd.thread, 0, &t)) return 0;
     snd.running = 0;
     if (snd.pcm) snd_pcm_drop(snd.pcm), snd_pcm_close(snd.pcm), snd.pcm = 0;
     int on = 1;
     if (snd.dac >= 0) ioctl(snd.dac, DAC_MUTE, &on), close(snd.dac), snd.dac = -1;
+    snd_stop_all();
+    __atomic_store_n(&snd.opened,0,__ATOMIC_RELAXED);
+    return 1;
 }
 
 static void levels(int c, int vol, int pan) {
@@ -226,7 +234,7 @@ static void levels(int c, int vol, int pan) {
 }
 
 int snd_play(const Sound *s, int vol, int pan, int loop) {
-    if (!snd.running || !s || !s->data || !s->len || s->channels>2 || !s->rate || vol <= 0) return -1;
+    if (snd_status()!=1 || __atomic_load_n(&snd.stop,__ATOMIC_RELAXED) || !s || !s->data || !s->len || s->channels>2 || !s->rate || vol <= 0) return -1;
     pthread_mutex_lock(&lock);
     /* a free channel, else the one nearest its end that isn't looping */
     int pick = -1;
@@ -276,7 +284,7 @@ void snd_stop_all(void) {
 }
 
 int snd_music(const Sound *s,int vol){
- if(!snd.running||!s||!s->data||!s->len||s->channels>2||!s->rate||vol<=0)return -1;
+ if(snd_status()!=1||__atomic_load_n(&snd.stop,__ATOMIC_RELAXED)||!s||!s->data||!s->len||s->channels>2||!s->rate||vol<=0)return -1;
  int c=CHANNELS-1;pthread_mutex_lock(&lock);
  pcm_stream_close(&music_stream);
  chan[c].data=s->data;chan[c].len=s->len;chan[c].channels=s->channels;chan[c].pos=0;
@@ -285,7 +293,7 @@ int snd_music(const Sound *s,int vol){
 }
 
 int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels){
- if(!snd.running||vol<=0)return -1;
+ if(snd_status()!=1||__atomic_load_n(&snd.stop,__ATOMIC_RELAXED)||vol<=0)return -1;
  int c=CHANNELS-1;pthread_mutex_lock(&lock);
  chan[c].data=0;
  if(!pcm_stream_open(&music_stream,path,rate,channels)){pthread_mutex_unlock(&lock);return -1;}

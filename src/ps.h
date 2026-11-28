@@ -8,6 +8,7 @@
 #ifndef PS_H
 #define PS_H
 #include <stdint.h>
+#include "audio_route.h"
 
 #define VIEW_W 375 /* the UI's landscape view: the portrait panel turned */
 #define VIEW_H 320
@@ -38,6 +39,9 @@ int platform_volume(void);
 int platform_volume_request(unsigned level);
 int platform_dim(void);
 int platform_dim_set(int dim);
+int platform_audio_select(int system);
+int platform_audio_poll(void);
+int platform_audio_state(void);
 
 /* ---------------------------------------------------------------------------------------------
  * sound.c: 8-bit unsigned sounds mixed onto Q2 Pod's output */
@@ -46,7 +50,8 @@ typedef struct {
     unsigned len, rate, channels; /* len is frames, not bytes */
 } Sound;
 void snd_start(const char *device, const char *volume);
-void snd_shutdown(void);
+int snd_shutdown(void); /* true only after mixer and PCM have closed */
+int snd_status(void); /* -1 failed/stopped, 0 opening, 1 ready */
 void snd_system_volume(const char *arg);
 int snd_play(const Sound *s, int vol, int pan, int loop); /* vol 0-256, pan -256..256; a channel or -1 */
 void snd_set(int ch, int vol, int pan);

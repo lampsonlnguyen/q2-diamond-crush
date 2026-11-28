@@ -204,11 +204,45 @@ void message(const char *title, const char *body) {
 static int sock = -1;
 #define VOLUME_PATH "/tmp/q2-diamond-crush.volume"
 #define DIM_PATH "/tmp/q2-diamond-crush.dim"
+#define AUDIO_PATH "/tmp/q2-diamond-crush.audio"
+static AudioRoute route;
+static int legacy_audio;
+static uint64_t route_poll_at;
 static int native_volume=-1;
 int platform_volume(void){return native_volume;}
 int platform_volume_request(unsigned level){return native_volume>=0&&level<=100&&card_volume_write(VOLUME_PATH,(int)level);}
 int platform_dim(void){return access(DIM_PATH,0)==0;}
 int platform_dim_set(int dim){return card_dim_write(DIM_PATH,dim);}
+static int route_request(void *ctx,int game){(void)ctx;return audio_request_write(AUDIO_PATH,game);}
+static int route_reply(void *ctx,char device[32],char arg[5]){(void)ctx;return audio_reply_read(AUDIO_PATH,device,arg);}
+static int route_start(void *ctx,const char *device,const char *arg){
+ (void)ctx;snd_start(device,*arg?arg:0);return snd_on();
+}
+static int route_status(void *ctx){(void)ctx;return snd_status();}
+static int route_stop(void *ctx){(void)ctx;return snd_shutdown();}
+static const AudioRouteOps route_ops={route_request,route_reply,route_start,route_status,route_stop};
+int platform_audio_select(int system){
+ if(legacy_audio)return !system; /* older audio=1 launch cannot yield at runtime */
+ audio_route_want(&route,!system);return 1;
+}
+int platform_audio_state(void){
+ if(legacy_audio){int s=snd_status();return s>0?AUDIO_GAME:s==0?AUDIO_SWITCHING:AUDIO_ERROR;}
+ return audio_route_status(&route);
+}
+int platform_audio_poll(void){
+ if(legacy_audio)return platform_audio_state();
+ uint64_t now=now_us();
+ if(now>=route_poll_at){
+  int old=route.state;route_poll_at=now+100000;
+  audio_route_tick(&route,&route_ops,0,now);
+  if(old!=route.state){
+   logf_("Audio route: %d -> %d",old,route.state);
+   if(route.state==ROUTE_OPEN)card_volume_write(VOLUME_PATH,-1);
+   if(route.state==ROUTE_CLOSE||route.state==ROUTE_RETURN){native_volume=-1;unlink(VOLUME_PATH);}
+  }
+ }
+ return platform_audio_state();
+}
 
 
 int next_event(int *kind, int *a, int *b, int *c) {
@@ -218,6 +252,7 @@ int next_event(int *kind, int *a, int *b, int *c) {
         m[n] = 0;
         unsigned level;char arg[5];
         if(card_volume_parse(m,&level,arg)){
+            if(!legacy_audio&&route.state!=ROUTE_OPEN&&route.state!=ROUTE_GAME)continue;
             native_volume=(int)level;snd_system_volume(arg[0]?arg:0);
             *kind='v';*a=(int)level;*b=*c=0;return 1;
         }
@@ -255,9 +290,12 @@ static void cleanup(void) {
     
     platform_dim_set(0);unlink(VOLUME_PATH);
     original_unload();
-    void music_stop(void); music_stop();
-    snd_shutdown();
-    void cues_free(void); cues_free();
+    int closed=snd_shutdown();
+    if(closed){
+        if(!legacy_audio&&route.state!=ROUTE_SYSTEM)audio_request_write(AUDIO_PATH,0);
+        void music_stop(void);music_stop();
+        void cues_free(void);cues_free();
+    }else logf_("Mixer still closing; firmware will restore audio after process exit");
     fb_close();
     if (sock >= 0) close(sock), sock = -1, unlink(INPUT_SOCK);
 }
@@ -314,8 +352,9 @@ int main(int argc, char **argv) {
     if (black) present(black), present(black), free(black);
     
 
-    snd_start(argc > 1 ? argv[1] : "-", argc > 2 ? argv[2] : "-");
-    if(snd_on())card_volume_write(VOLUME_PATH,-1);
+    legacy_audio=argc>1&&argv[1][0]&&strcmp(argv[1],"-");
+    if(legacy_audio){snd_start(argv[1],argc>2?argv[2]:0);if(snd_on())card_volume_write(VOLUME_PATH,-1);}
+    /* audio=2 launch has no arguments; wait for an explicit firmware grant. */
     uint64_t t0 = now_us();
     int status = game_main();
     printf("Ended after %llu s\n", (unsigned long long)((now_us() - t0) / 1000000));

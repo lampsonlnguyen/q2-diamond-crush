@@ -22,7 +22,8 @@ int music_start(unsigned volume);
 int music_volume(unsigned volume);
 int music_tick(unsigned volume);
 static unsigned effects=192,music=64;
-static int music_ready;
+static int music_ready,audio_system,audio_state=AUDIO_SYSTEM;
+#define AUDIO_PREF "audio-source.cfg"
 #define BX BOARD_X
 #define BY BOARD_Y
 #define CELL BOARD_CELL
@@ -297,7 +298,7 @@ static void splash_finish(void){
  title_unload();title_ready=0;
 }
 enum { MENU_MAIN=0, MENU_PAUSE, MENU_VOLUME, MENU_OPTIONS };
-enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BRIGHTNESS, ACT_MASTER_UP, ACT_MASTER_DOWN, ACT_BACK };
+enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BRIGHTNESS, ACT_MASTER_UP, ACT_MASTER_DOWN, ACT_AUDIO_SOURCE, ACT_BACK };
 typedef struct { const char *label; int action; } MenuEntry;
 static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  unsigned n=0;
@@ -320,7 +321,7 @@ static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  }else if(page==MENU_VOLUME){
   ADD(master,ACT_MASTER_UP);ADD("Lower Volume",ACT_MASTER_DOWN);ADD(vol,ACT_EFFECTS);ADD("Back",ACT_BACK);
  }else{
-  ADD(track,ACT_MUSIC);ADD(vol,ACT_EFFECTS);ADD(bright,ACT_BRIGHTNESS);ADD(hints?"Show Hints: On":"Show Hints: Off",ACT_HINTS);ADD("Back",ACT_BACK);
+  ADD(audio_system?"Audio Source: System":"Audio Source: Game",ACT_AUDIO_SOURCE);ADD(track,ACT_MUSIC);ADD(vol,ACT_EFFECTS);ADD(bright,ACT_BRIGHTNESS);ADD(hints?"Show Hints: On":"Show Hints: Off",ACT_HINTS);ADD("Back",ACT_BACK);
  }
  #undef ADD
  return n;
@@ -333,11 +334,18 @@ static void menu_draw(int item,int hints,int page,int active){
  if(*heading)menu_text(fb,heading,187,76,0xffffff);
  MenuEntry entries[8];unsigned count=menu_entries(entries,page,active,hints);
  for(unsigned i=0;i<count;i++)menu_button(fb,entries[i].label,(int)i,(int)i==item,1);
- if(page==MENU_OPTIONS&&music&&!music_ready)menu_text(fb,"Music files not installed",187,242,0xdce6ff);
+ if(page==MENU_OPTIONS||page==MENU_VOLUME){
+  const char *notice=audio_state==AUDIO_SWITCHING?"Switching audio...":audio_state==AUDIO_ERROR?"Audio unavailable; switch source to retry":audio_system?"System music; game sounds muted":music&&!music_ready?"Music files not installed":"";
+  if(*notice)menu_text(fb,notice,187,263,0xdce6ff);
+ }
  present(fb);
 }
 int game_main(void){
  splash_begin();
+ Save state={.hints=1,.effects=192,.music=64};save_read("diamond-save.dat",&state);
+ audio_system=audio_pref_read(AUDIO_PREF);
+ if(!platform_audio_select(audio_system)){audio_system=0;platform_audio_select(0);logf_("Legacy launch: system music handoff unavailable");}
+ int cues_loaded=0;
  uint64_t phase_start=now_us();
  Zip *z=zip_open("Bejeweled 1.0.ipg");
  if(!z){title_unload();message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
@@ -350,7 +358,7 @@ int game_main(void){
  free(resource_data);
  logf_("Original sprites: %u pixel bytes, %llu ms",original_pixel_bytes(),(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
- if(ok&&snd_on())cues_load(z);
+ if(ok&&!audio_system){cues_load(z);cues_loaded=1;}
  logf_("Audio cues: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  gem_init();
@@ -358,14 +366,23 @@ int game_main(void){
  splash_frame();
  zip_close(z);
  if(!ok){title_unload();message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
- Save state={.hints=1,.effects=192,.music=64};save_read("diamond-save.dat",&state);
- effects=state.effects;music=state.music;cue_volume(effects);music_ready=music_start(music);
+ effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
  Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN;
  uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
-  uint64_t now=now_us();if(music_ready){music_ready=music_tick(music);if(!music_ready)dirty=1;}unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
+  uint64_t now=now_us();
+  int route_now=platform_audio_poll();
+  if(route_now!=audio_state){
+   audio_state=route_now;dirty=1;
+   if(audio_state==AUDIO_GAME){
+    if(!cues_loaded){Zip *audio_zip=zip_open("Bejeweled 1.0.ipg");if(audio_zip){cues_load(audio_zip);zip_close(audio_zip);cues_loaded=1;}}
+    music_ready=music_start(music);
+   }else music_ready=0;
+  }
+  if(music_ready&&audio_state==AUDIO_GAME){music_ready=music_tick(music);if(!music_ready)dirty=1;}
+  unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
   if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(CUE_TIMEUP);cue(CUE_GAMEOVER);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(CUE_WARNING);if(!s.over&&now-last_draw>= (meter_shown!=s.bonus||gain_until>now?33000u:s.action?100000u:180000u))dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
@@ -391,7 +408,8 @@ int game_main(void){
      if(act==ACT_MASTER_UP||act==ACT_MASTER_DOWN){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)clampi(level+(act==ACT_MASTER_UP?10:-10),0,100));}
      else if(act==ACT_BRIGHTNESS){platform_dim_set(!platform_dim());}
      else if(act==ACT_EFFECTS){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(CUE_SELECT);checkpoint(&state,&s,hints);}
-     else if(act==ACT_MUSIC){music=music?0:64;music_ready=music_volume(music);checkpoint(&state,&s,hints);}
+     else if(act==ACT_AUDIO_SOURCE){if(platform_audio_select(!audio_system)){audio_system=!audio_system;if(!audio_pref_write(AUDIO_PREF,audio_system))logf_("Audio source preference not saved");}else logf_("System music requires audio=2 firmware");}
+     else if(act==ACT_MUSIC){music=music?0:64;if(audio_state==AUDIO_GAME&&!audio_system)music_ready=music_volume(music);checkpoint(&state,&s,hints);}
      else if(act==ACT_EXIT){checkpoint(&state,&s,hints);return 0;}
      else if(act==ACT_HINTS){hints=!hints;checkpoint(&state,&s,hints);}
      else if(act==ACT_HELP){

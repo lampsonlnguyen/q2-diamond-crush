@@ -24,6 +24,8 @@ int snd_play(const Sound *s,int v,int p,int l){(void)s;(void)v;(void)p;(void)l;r
 void snd_stop_all(void){}
 void snd_stop(int c){(void)c;}
 int snd_music(const Sound *s,int v){(void)s;(void)v;return -1;}
+int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels){(void)path;(void)vol;(void)rate;(void)channels;return -1;}
+void snd_set(int c,int v,int p){(void)c;(void)v;(void)p;}
 int snd_active(int c){(void)c;return 0;}
 int main(int argc,char **argv){
  if(argc!=5||argv[2][0]!='/'||chdir(argv[1])){

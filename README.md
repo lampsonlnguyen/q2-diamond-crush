@@ -30,3 +30,5 @@ The approved animated title appears before IPG decoding and remains visible for 
 
 ## Fidelity diagnostics
 `make board-preview` builds a host-only screenshot tool using the actual gameplay renderer. Run `build/board-preview /path/to/.diamond-crush /tmp/board.ppm 42 0` (0 Classic, 1 Action). No saves are changed. `python3 tools/inspect_original.py 'Bejeweled 1.0.ipg'` inventories the original RO sprite banks and WAV format. Original sound effects now retain their PCM16 mono/stereo layout; existing optional unsigned mono music remains compatible. This increases effect memory compared with the lossy 8-bit conversion. No visual changes or newly distributed proprietary assets.
+
+Music now streams from a fixed 32 KiB sample buffer. The optional new stereo PCM pack preserves the source sample rate and stereo layout; legacy mono PCM remains supported. See [music preparation](docs/music.md).

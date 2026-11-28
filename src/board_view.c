@@ -17,6 +17,7 @@ static Tutorial lesson;
 #include <string.h>
 void music_stop(void);
 int music_start(unsigned volume);
+int music_volume(unsigned volume);
 int music_tick(unsigned volume);
 static unsigned effects=192,music=64;
 static int music_ready;
@@ -368,7 +369,7 @@ int game_main(void){
     if(choose&&item>=0&&item<count){
      int act=entries[item].action;
      if(act==ACT_EFFECTS){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(CUE_SELECT);checkpoint(&state,&s,hints);}
-     else if(act==ACT_MUSIC){music=music==0?64:music==64?128:music==128?192:music==192?256:0;music_ready=music_start(music);checkpoint(&state,&s,hints);}
+     else if(act==ACT_MUSIC){music=music==0?64:music==64?128:music==128?192:music==192?256:0;music_ready=music_volume(music);checkpoint(&state,&s,hints);}
      else if(act==ACT_EXIT){checkpoint(&state,&s,hints);return 0;}
      else if(act==ACT_HINTS){hints=!hints;checkpoint(&state,&s,hints);}
      else if(act==ACT_HELP){

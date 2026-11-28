@@ -50,6 +50,7 @@ void snd_stop_all(void);
 int snd_on(void);
 int snd_active(int c);
 int snd_music(const Sound *s,int vol);
+int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels);
 
 /* ---------------------------------------------------------------------------------------------
  * zip.c: the .ipg (a zip) */

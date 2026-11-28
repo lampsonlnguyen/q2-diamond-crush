@@ -35,5 +35,5 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         print("Animated title asset included and format validated")
     else:
         print("WARNING: title.dct absent; install the separate approved title asset")
-    assert not any(n.lower().endswith((".ipg",".pcm",".m4a",".wav")) for n in z.namelist())
+    assert not any(n.lower().endswith((".ipg",".pcm",".m4a",".wav",".s16")) for n in z.namelist())
 print("Package and Q2 Pod 1.9.6 icons validated")

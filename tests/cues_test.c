@@ -10,6 +10,8 @@ void snd_stop_all(void){}
 void snd_stop(int c){(void)c;}
 int snd_on(void){return 0;}
 int snd_music(const Sound *s,int v){(void)s;(void)v;return -1;}
+int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels){(void)path;(void)vol;(void)rate;(void)channels;return -1;}
+void snd_set(int c,int v,int p){(void)c;(void)v;(void)p;}
 int snd_active(int c){(void)c;return 0;}
 int main(void){
  assert(!strcmp(cue_name(CUE_SET),"gotset"));

@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Convert music from a personally supplied Bejeweled IPG using ffmpeg."""
+"""Prepare user-owned original AAC music for bounded-buffer playback."""
 import argparse
 from pathlib import Path
 import subprocess
+import tempfile
 import zipfile
-
 p=argparse.ArgumentParser()
 p.add_argument("ipg",type=Path)
 p.add_argument("card",type=Path)
+p.add_argument("--legacy",action="store_true",help="22.05 kHz unsigned mono for older builds")
 a=p.parse_args()
-out=a.card/"music"
-out.mkdir(parents=True,exist_ok=True)
+out=a.card/"music";out.mkdir(parents=True,exist_ok=True)
 with zipfile.ZipFile(a.ipg) as z:
     for name in ("m1","m2","m3"):
-        data=subprocess.run(["ffmpeg","-v","error","-i","pipe:0","-f","u8","-ac","1","-ar","22050","pipe:1"],input=z.read(name+".m4a"),capture_output=True,check=True).stdout
-        if not 0<len(data)<=5*1024*1024:
-            raise ValueError(f"{name}: invalid PCM length {len(data)}")
-        (out/(name+".pcm")).write_bytes(data)
-        print(name,len(data))
+        fmt,channels,rate,suffix=("u8","1","22050",".pcm") if a.legacy else ("s16le","2","44100",".s16")
+        target=out/(name+suffix)
+        with tempfile.TemporaryDirectory(dir=out) as tmp:
+            src=Path(tmp)/"source.m4a";src.write_bytes(z.read(name+".m4a"))
+            dst=Path(tmp)/"track.raw"
+            subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(src),"-f",fmt,"-ac",channels,"-ar",rate,str(dst)],check=True)
+            n=dst.stat().st_size
+            limit=5*1024*1024 if a.legacy else 64*1024*1024
+            if not 0<n<=limit or (not a.legacy and n%4):raise ValueError(f"{name}: invalid PCM length {n}")
+            dst.replace(target);print(target,n)

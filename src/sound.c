@@ -25,6 +25,7 @@
 
 #include "ps.h"
 #include "pcm.h"
+#include "pcm_stream.h"
 
 #define RATE 44100
 #define CHUNK 256 /* frames a write, about 6 ms */
@@ -66,6 +67,7 @@ static struct {
 } snd = { .dac = -1 };
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static PcmStream music_stream; /* only accessed with the mixer lock held */
 
 /* hciplayer's Bluetooth soft volume for Q2 Pod's v (0-100), as q2video's bt_gain:
  * 0.002 v under 50, then 0.1 + 0.018 (v - 50), 1 at 100. "hNN", or none, is unity. */
@@ -81,7 +83,8 @@ static void mix(int16_t *out, unsigned frames) {
     static int acc[2 * CHUNK];
     memset(acc, 0, sizeof acc);
     for (int c = 0; c < CHANNELS; ++c) {
-        if (!chan[c].data) continue;
+        int streaming=c==CHANNELS-1&&music_stream.file!=0;
+        if (!chan[c].data&&!streaming) continue;
         const uint8_t *d = chan[c].data;
         uint64_t pos = chan[c].pos;
         unsigned step = chan[c].step, len = chan[c].len;
@@ -90,11 +93,14 @@ static void mix(int16_t *out, unsigned frames) {
             if (pos >> 16 >= len) {
                 if (!chan[c].loop) {
                     chan[c].data = 0;
+                    if(streaming)pcm_stream_close(&music_stream);
                     break;
                 }
                 pos %= (uint64_t)len << 16;
             }
-            int sl,sr;pcm_frame(d,chan[c].channels,(unsigned)(pos>>16),&sl,&sr);
+            int sl,sr;
+            if(streaming){if(!pcm_stream_frame(&music_stream,(unsigned)(pos>>16),&sl,&sr)){pcm_stream_close(&music_stream);break;}}
+            else pcm_frame(d,chan[c].channels,(unsigned)(pos>>16),&sl,&sr);
             acc[2 * f] += sl * l;
             acc[2 * f + 1] += sr * r;
             pos += step;
@@ -194,7 +200,7 @@ void snd_start(const char *device, const char *volume) {
 int snd_on(void) { return snd.running; }
 int snd_active(int c) {
  if(c<0||c>=CHANNELS)return 0;
- pthread_mutex_lock(&lock);int active=chan[c].data!=0;pthread_mutex_unlock(&lock);return active;
+ pthread_mutex_lock(&lock);int active=chan[c].data!=0||(c==CHANNELS-1&&music_stream.file!=0);pthread_mutex_unlock(&lock);return active;
 }
 
 void snd_shutdown(void) {
@@ -257,19 +263,32 @@ void snd_stop(int c) {
     if (c < 0 || c >= CHANNELS) return;
     pthread_mutex_lock(&lock);
     chan[c].data = 0;
+    if(c==CHANNELS-1)pcm_stream_close(&music_stream);
     pthread_mutex_unlock(&lock);
 }
 
 void snd_stop_all(void) {
     pthread_mutex_lock(&lock);
     for (int c = 0; c < CHANNELS; ++c) chan[c].data = 0;
+    pcm_stream_close(&music_stream);
     pthread_mutex_unlock(&lock);
 }
 
 int snd_music(const Sound *s,int vol){
  if(!snd.running||!s||!s->data||!s->len||s->channels>2||!s->rate||vol<=0)return -1;
  int c=CHANNELS-1;pthread_mutex_lock(&lock);
+ pcm_stream_close(&music_stream);
  chan[c].data=s->data;chan[c].len=s->len;chan[c].channels=s->channels;chan[c].pos=0;
  chan[c].step=(unsigned)(((uint64_t)s->rate<<16)/RATE);chan[c].loop=0;levels(c,vol,0);
+ pthread_mutex_unlock(&lock);return c;
+}
+
+int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels){
+ if(!snd.running||vol<=0)return -1;
+ int c=CHANNELS-1;pthread_mutex_lock(&lock);
+ chan[c].data=0;
+ if(!pcm_stream_open(&music_stream,path,rate,channels)){pthread_mutex_unlock(&lock);return -1;}
+ chan[c].len=music_stream.frames;chan[c].channels=channels;chan[c].pos=0;
+ chan[c].step=(unsigned)(((uint64_t)rate<<16)/RATE);chan[c].loop=0;levels(c,vol,0);
  pthread_mutex_unlock(&lock);return c;
 }

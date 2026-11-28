@@ -1,4 +1,4 @@
-/* Challenger Deep's sound: the game's 8-bit sounds mixed here and played through ALSA, the way
+/* Challenger Deep's sound: the game's original PCM and legacy 8-bit music mixed here and played through ALSA, the way
  * Q2 Pod's own q2video plays and q2-doom does (patch/video.c sound_open, docs/librespot.md):
  *
  *   - Q2 Pod passes the output as argv[1]: "plughw:0,0" (the headphone DAC), "plug:bluealsa" or
@@ -24,6 +24,7 @@
 #include <unistd.h>
 
 #include "ps.h"
+#include "pcm.h"
 
 #define RATE 44100
 #define CHUNK 256 /* frames a write, about 6 ms */
@@ -46,7 +47,7 @@ int pthread_timedjoin_np(pthread_t, void **, const struct timespec *);
 
 static struct {
     const uint8_t *data;
-    unsigned len, step;
+    unsigned len, step, channels;
     uint64_t pos; /* pos and step 16.16 */
     int left, right;         /* 0-256 */
     int loop;
@@ -93,15 +94,15 @@ static void mix(int16_t *out, unsigned frames) {
                 }
                 pos %= (uint64_t)len << 16;
             }
-            int s = (int)d[pos >> 16] - 128;
-            acc[2 * f] += s * l;
-            acc[2 * f + 1] += s * r;
+            int sl,sr;pcm_frame(d,chan[c].channels,(unsigned)(pos>>16),&sl,&sr);
+            acc[2 * f] += sl * l;
+            acc[2 * f + 1] += sr * r;
             pos += step;
         }
         chan[c].pos = pos;
     }
     for (unsigned i = 0; i < 2 * frames; ++i) {
-        int v = acc[i] >> 1; /* 8-bit sample x 256 volume: a sound at full volume is half scale */
+        int v = acc[i] >> 9; /* Keep existing half-scale headroom for overlapping cues. */
         out[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
     }
 }
@@ -218,7 +219,7 @@ static void levels(int c, int vol, int pan) {
 }
 
 int snd_play(const Sound *s, int vol, int pan, int loop) {
-    if (!snd.running || !s || !s->data || !s->len || vol <= 0) return -1;
+    if (!snd.running || !s || !s->data || !s->len || s->channels>2 || !s->rate || vol <= 0) return -1;
     pthread_mutex_lock(&lock);
     /* a free channel, else the one nearest its end that isn't looping */
     int pick = -1;
@@ -235,6 +236,7 @@ int snd_play(const Sound *s, int vol, int pan, int loop) {
     if (pick >= 0) {
         chan[pick].data = s->data;
         chan[pick].len = s->len;
+        chan[pick].channels = s->channels;
         chan[pick].pos = 0;
         chan[pick].step = (unsigned)(((uint64_t)s->rate << 16) / RATE);
         chan[pick].loop = loop;
@@ -265,9 +267,9 @@ void snd_stop_all(void) {
 }
 
 int snd_music(const Sound *s,int vol){
- if(!snd.running||!s||!s->data||!s->len||vol<=0)return -1;
+ if(!snd.running||!s||!s->data||!s->len||s->channels>2||!s->rate||vol<=0)return -1;
  int c=CHANNELS-1;pthread_mutex_lock(&lock);
- chan[c].data=s->data;chan[c].len=s->len;chan[c].pos=0;
+ chan[c].data=s->data;chan[c].len=s->len;chan[c].channels=s->channels;chan[c].pos=0;
  chan[c].step=(unsigned)(((uint64_t)s->rate<<16)/RATE);chan[c].loop=0;levels(c,vol,0);
  pthread_mutex_unlock(&lock);return c;
 }

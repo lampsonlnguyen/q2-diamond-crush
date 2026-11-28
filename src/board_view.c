@@ -422,3 +422,19 @@ int game_main(void){
  checkpoint(&state,&s,hints);
  return 0;
 }
+
+#ifdef DC_HOST_PREVIEW
+/* Host-only capture of the actual gameplay renderer. Never changes saves. */
+int board_preview(unsigned seed,int action){
+ Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return 0;
+ int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)
+ &&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ unsigned n=0;uint8_t *p=zip_read(z,"bejeweled_game2.ro",&n);
+ if(!original_load(p,n))logf_("Original sprites unavailable");
+ free(p);zip_close(z);
+ if(!ok){original_unload();return 0;}
+ gem_init();Session session;
+ if(!session_start(&session,action,seed)){original_unload();return 0;}
+ meter_reset();render(&session,0,0,64,0);original_unload();return 1;
+}
+#endif

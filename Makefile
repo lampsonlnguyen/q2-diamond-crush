@@ -31,6 +31,8 @@ check: build/menu_font.h
 	/tmp/q2-diamond-crush-original-test
 	cc -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/panel_test.c src/panel.c -o /tmp/q2-diamond-crush-panel-test
 	/tmp/q2-diamond-crush-panel-test
+	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/pcm_test.c src/pcm.c -o /tmp/q2-diamond-crush-pcm-test
+	/tmp/q2-diamond-crush-pcm-test
 preview: build/menu_font.h
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
@@ -38,11 +40,15 @@ preview: build/menu_font.h
 .PHONY: check preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/hud.c src/panel.c
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/hud.c src/panel.c src/pcm.c
 app: build/menu_font.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2
-.PHONY: app
+.PHONY: app board-preview
+
+board-preview: build/menu_font.h
+	mkdir -p build
+	$(CC) -DDC_HOST_PREVIEW -std=gnu11 -O2 -Wall -Wextra -Isrc tools/board-preview.c $(filter-out src/q2.c src/sound.c,$(APP_SRC)) -lm -o build/board-preview
 
 build/menu_font.h: tools/menu_font.py
 	python3 tools/menu_font.py $@

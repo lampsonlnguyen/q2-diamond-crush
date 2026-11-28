@@ -1,4 +1,4 @@
-/* Runtime IPG PCM conversion for the Zuma mono mixer. */
+/* Preserve the supplied original PCM samples and channel layout. */
 #include "cues.h"
 #include <stdlib.h>
 #include <string.h>
@@ -31,11 +31,9 @@ int wav_decode(const uint8_t *p,unsigned n,Sound *s){
  if(!data||format!=1||(ch!=1&&ch!=2)||bits!=16||rate<8000||rate>48000)return 0;
  if(bytes%(2*ch))return 0;
  unsigned frames=bytes/(2*ch);if(!frames||frames>rate*20)return 0;
- uint8_t *out=malloc(frames);if(!out)return 0;
- for(unsigned i=0;i<frames;i++){int a=(int)u16(data+i*ch*2);if(a>=32768)a-=65536;
- if(ch==2){int b=(int)u16(data+i*4+2);if(b>=32768)b-=65536;a=(a+b)/2;}
- out[i]=(uint8_t)((a+32768)/256);}
- *s=(Sound){out,frames,rate};return 1;
+ uint8_t *out=malloc(bytes);if(!out)return 0;
+ memcpy(out,data,bytes);
+ *s=(Sound){out,frames,rate,ch};return 1;
 }
 void cues_load(Zip *z){for(unsigned i=0;i<sizeof names/sizeof *names;i++){
  char path[64];snprintf(path,sizeof path,"audio/%s.wav",names[i]);unsigned n;uint8_t *p=zip_read(z,path,&n);
@@ -67,7 +65,7 @@ int music_start(unsigned volume){
   if(!p){fclose(f);return 0;}
   int ok=fread(p,1,(unsigned)n,f)==(unsigned)n;fclose(f);
   if(!ok){free(p);continue;}
-  music_track=(Sound){p,(unsigned)n,22050};
+  music_track=(Sound){p,(unsigned)n,22050,0};
   music_channel=snd_music(&music_track,(int)volume);
   if(music_channel>=0)return 1;
   music_stop();return 0;

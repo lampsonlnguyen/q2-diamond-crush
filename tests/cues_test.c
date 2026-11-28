@@ -24,7 +24,7 @@ int main(void){
  assert(!cue_name(CUE_COUNT));
  for(unsigned i=0;i<CUE_COUNT;i++)assert(cue_name((Cue)i));
  unsigned char wav[]={ 'R','I','F','F',40,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0,0x22,0x56,0,0,0x88,0x58,1,0,4,0,16,0,'d','a','t','a',4,0,0,0,0,0x80,0xff,0x7f };
- Sound s={0};assert(wav_decode(wav,sizeof wav,&s));assert(s.len==1&&s.rate==22050&&s.data[0]==128);free((void *)s.data);
+ Sound s={0};assert(wav_decode(wav,sizeof wav,&s));assert(s.len==1&&s.rate==22050&&s.channels==2&&!memcmp(s.data,wav+44,4));free((void *)s.data);
  assert(!wav_decode(wav,sizeof wav-1,&s));
  return 0;
 }

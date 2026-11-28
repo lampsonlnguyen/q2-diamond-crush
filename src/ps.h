@@ -38,8 +38,8 @@ const char *app_dir(void);
 /* ---------------------------------------------------------------------------------------------
  * sound.c: 8-bit unsigned sounds mixed onto Q2 Pod's output */
 typedef struct {
-    const uint8_t *data; /* mono, 8-bit unsigned */
-    unsigned len, rate;
+    const uint8_t *data; /* channels=0: legacy unsigned mono; 1/2: signed 16-bit LE */
+    unsigned len, rate, channels; /* len is frames, not bytes */
 } Sound;
 void snd_start(const char *device, const char *volume);
 void snd_shutdown(void);

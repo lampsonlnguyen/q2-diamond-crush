@@ -1,4 +1,4 @@
-/* Native board preview using the player's original RO backgrounds. Gems are temporary drawings. */
+/* Native board preview using the player's original RO backgrounds. Gems use recreated faceted artwork. */
 #include "ps.h"
 #include "ro.h"
 #include "mode.h"
@@ -17,13 +17,40 @@ static int load_plane(Zip *z,const char *name,unsigned id,int x,int y,int w,int 
  backdrop[(y+j)*VIEW_W+x+i]=pal[px[(unsigned)j*ph/h*pw+(unsigned)i*pw/w]];
  free(data);return ok;
 }
+/* Recreated faceted gem artwork, not original extracted sprites. */
+static uint32_t shade(uint32_t c,int k){
+ unsigned r=((c>>16)&255)*k/100,g=((c>>8)&255)*k/100,b=(c&255)*k/100;
+ return ((r>255?255:r)<<16)|((g>255?255:g)<<8)|(b>255?255:b);
+}
+static void gem_draw(unsigned v,int x,int y){
+ static const uint32_t colors[]={0,0xe13c34,0x49ca58,0x3086e8,0xf3d34a,0xb15ae1,0xef9239,0xe7eff8};
+ static const signed char outlines[7][8][2]={
+ {{-8,-12},{8,-12},{12,-8},{12,8},{8,12},{-8,12},{-12,8},{-12,-8}},
+ {{0,-13},{8,-10},{12,0},{8,10},{0,13},{-8,10},{-12,0},{-8,-10}},
+ {{0,-12},{9,-9},{12,0},{9,9},{0,12},{-9,9},{-12,0},{-9,-9}},
+ {{0,-13},{7,-6},{13,0},{7,6},{0,13},{-7,6},{-13,0},{-7,-6}},
+ {{0,-13},{6,-3},{12,8},{8,11},{0,11},{-8,11},{-12,8},{-6,-3}},
+ {{-6,-12},{6,-12},{12,-4},{12,5},{6,12},{-6,12},{-12,5},{-12,-4}},
+ {{-8,-11},{8,-11},{11,-8},{11,8},{8,11},{-8,11},{-11,8},{-11,-8}}};
+ if(v<1||v>7)return;
+ const signed char (*p)[2]=outlines[v-1];uint32_t c=colors[v];
+ for(int i=0;i<8;i++){int j=(i+1)%8;
+  int ax=p[i][0],ay=p[i][1],bx=p[j][0],by=p[j][1];
+  int u=ax*3/5,w=ay*3/5,z=bx*3/5,t=by*3/5;
+  int k=ay+by<0?145:ay+by>8?55:85;
+  tri(x+ax,y+ay,x+bx,y+by,x+u,y+w,shade(c,k),256);
+  tri(x+u,y+w,x+bx,y+by,x+z,y+t,shade(c,k),256);
+  tri(x,y-2,x+u,y+w,x+z,y+t,shade(c,ay+by<0?120:95),256);
+  line(x+ax,y+ay,x+bx,y+by,shade(c,45),256);
+ }
+ line(x-5,y-6,x+1,y-8,0xffffff,205);
+}
 static int phase=-1, progress;
 static unsigned swap_a,swap_b;
 static const uint8_t *clear_mask;
 static const int8_t *fall_offset;
 static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
  const Game *g=&s->game;
- static const uint32_t colors[]={0,0xe13c34,0x49ca58,0x3086e8,0xf3d34a,0xb15ae1,0xef9239,0xe7eff8};
  for(unsigned i=0;i<VIEW_W*VIEW_H;i++)fb[i]=backdrop[i];
  clip_x0=BX;clip_y0=BY;clip_x1=BX+240;clip_y1=BY+240;
  for(unsigned i=0;i<64;i++){
@@ -37,11 +64,7 @@ static void render(const Session *s,unsigned cursor,int armed,unsigned selected,
    y+=((int)(j/8)-(int)(i/8))*CELL*p/6;
   }
   unsigned v=g->cell[i]; if(v<1||v>7)continue;
-  uint32_t c=colors[v];
-  if(v%3==0)disc(x,y,11,c,256);
-  else if(v%3==1){tri(x,y-12,x-12,y,x+12,y,c,256);tri(x,y+12,x-12,y,x+12,y,c,256);}
-  else rect(x-10,y-10,21,21,c,256);
-  line(x-5,y-5,x+2,y-7,0xffffff,180);
+  gem_draw(v,x,y);
   if(armed&&i==selected)rect_frame(x-14,y-14,28,28,0xffdd44,256);
   if(phase<0&&i==cursor)rect_frame(x-15,y-15,30,30,armed?0xffdd44:0xffffff,256);
  }

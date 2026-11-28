@@ -318,17 +318,23 @@ static void menu_draw(int item,int hints,int page,int active){
 }
 int game_main(void){
  splash_begin();
+ uint64_t phase_start=now_us();
  Zip *z=zip_open("Bejeweled 1.0.ipg");
  if(!z){title_unload();message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
+ logf_("IPG directory: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ logf_("Board planes: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
  if(!original_load(resource_data,resource_size))logf_("Original numeral and message graphics unavailable");
  free(resource_data);
+ logf_("Original sprites: %u pixel bytes, %llu ms",original_pixel_bytes(),(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  if(ok&&snd_on())cues_load(z);
+ logf_("Audio cues: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  gem_init();
+ logf_("Gem preparation: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));
  splash_frame();
  zip_close(z);
  if(!ok){title_unload();message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}

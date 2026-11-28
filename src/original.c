@@ -1,16 +1,40 @@
 #include "original.h"
 #include <string.h>
+#include <stdlib.h>
 enum { W=375,H=320,MAX=216*56 };
-typedef struct { unsigned w,h; uint32_t px[MAX]; } Graphic;
+typedef struct { unsigned w,h; uint32_t *px; } Graphic;
 static Graphic messages[6],digits[10];
 static int ready;
 int original_ready(void){return ready;}
+void original_unload(void){
+ for(unsigned i=0;i<6;i++){free(messages[i].px);messages[i]=(Graphic){0};}
+ for(unsigned i=0;i<10;i++){free(digits[i].px);digits[i]=(Graphic){0};}
+ ready=0;
+}
+unsigned original_pixel_bytes(void){
+ unsigned total=0;
+ for(unsigned i=0;i<6;i++)total+=messages[i].w*messages[i].h*4;
+ for(unsigned i=0;i<10;i++)total+=digits[i].w*digits[i].h*4;
+ return total;
+}
+static int load_graphic(Resource bank,unsigned id,Graphic *g,uint32_t *scratch){
+ unsigned w,h;
+ if(!ro_sprite(bank,id,scratch,MAX,&w,&h))return 0;
+ uint32_t *p=malloc(w*h*sizeof *p);
+ if(!p)return 0;
+ memcpy(p,scratch,w*h*sizeof *p);*g=(Graphic){w,h,p};return 1;
+}
 int original_load(const uint8_t *p,unsigned n){
- Resource bank;ready=0;
- if(!ro_get(p,n,"aBST",1,&bank))return 0;
- for(unsigned i=0;i<6;i++)if(!ro_sprite(bank,162+i,messages[i].px,MAX,&messages[i].w,&messages[i].h))return 0;
- if(!ro_get(p,n,"aBST",12,&bank))return 0;
- for(unsigned i=0;i<10;i++)if(!ro_sprite(bank,169+i,digits[i].px,MAX,&digits[i].w,&digits[i].h))return 0;
+ original_unload();
+ Resource bank;
+ uint32_t *scratch=malloc(MAX*sizeof *scratch);
+ if(!scratch)return 0;
+ int ok=ro_get(p,n,"aBST",1,&bank);
+ for(unsigned i=0;ok&&i<6;i++)ok=load_graphic(bank,162+i,&messages[i],scratch);
+ if(ok)ok=ro_get(p,n,"aBST",12,&bank);
+ for(unsigned i=0;ok&&i<10;i++)ok=load_graphic(bank,169+i,&digits[i],scratch);
+ free(scratch);
+ if(!ok){original_unload();return 0;}
  return ready=1;
 }
 static void draw(uint32_t *dst,const Graphic *g,int x,int y,unsigned scale){

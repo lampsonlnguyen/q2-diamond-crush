@@ -27,9 +27,13 @@ static int legal(const Game *g,unsigned a,unsigned b){
  game_matches(&t,m,&base); return m[a]||m[b];
 }
 int game_hint(const Game *g,unsigned *a,unsigned *b){
- for(unsigned i=0;i<64;i++) for(unsigned d=0;d<2;d++){
-  unsigned j=i+(d?8:1); if(legal(g,i,j)){if(a)*a=i;if(b)*b=j;return 1;}
- } return 0;
+ for(unsigned i=0;i<64;i++) {
+  for(unsigned d=0;d<2;d++) {
+   unsigned j=i+(d?8:1);
+   if(legal(g,i,j)){if(a)*a=i;if(b)*b=j;return 1;}
+  }
+ }
+ return 0;
 }
 int game_init(Game *g,uint32_t seed){
  memset(g,0,sizeof *g);g->rng=seed?seed:1;

@@ -9,6 +9,7 @@
 #include "board_input.h"
 #include "tutorial.h"
 #include "gem_atlas.h"
+#include "hud.h"
 static Tutorial lesson;
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +29,9 @@ static uint32_t backdrop[VIEW_W*VIEW_H];
 static unsigned scene=1;
 static unsigned visual_tick;
 static uint64_t gain_points, gain_until;
+static unsigned meter_shown;
+static uint64_t meter_clock;
+static void meter_reset(void){meter_clock=0;}
 
 static int load_plane(uint32_t *dest,Zip *z,const char *name,unsigned id,int x,int y,int w,int h){
  unsigned n,pw,ph; uint32_t pal[256]; const uint8_t *px; Resource res;
@@ -98,6 +102,18 @@ static void gem_draw(unsigned v,int x,int y){
   }
  }
 }
+static void gem_fade(unsigned v,int x,int y,int size,unsigned opacity){
+ if(v<1||v>7||size<1||!opacity)return;
+ for(int j=0;j<size;j++){
+  int yy=y+j-size/2;if(yy<clip_y0||yy>=clip_y1)continue;
+  for(int i=0;i<size;i++){
+   int xx=x+i-size/2;if(xx<clip_x0||xx>=clip_x1)continue;
+   uint32_t c=gem_cache[v-1][(j*28/size)*28+i*28/size];
+   unsigned a=textured_gems?c>>24:c==0x01000000u?0:255;
+   if(a)fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],((a*opacity/255)<<24)|(c&0xffffffu));
+  }
+ }
+}
 static void sparkle(int x,int y,int radius,uint32_t color,int alpha){
  line(x-radius,y,x+radius,y,color,alpha);
  line(x,y-radius,x,y+radius,color,alpha);
@@ -122,12 +138,16 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  for(unsigned i=0;i<64;i++){
   int x=BX+(int)(i%8)*CELL+15,y=BY+(int)(i/8)*CELL+15;
   if(phase==ANIM_CLEAR&&clear_mask[i]){
-   if(progress<3){gem_draw(g->cell[i],x,y);disc(x,y,12,0xffffff,80+progress*48);}
+   if(progress<7){
+    gem_fade(g->cell[i],x,y,28-progress*3,(unsigned)(255-progress*34));
+    if(progress<3)sparkle(x,y,8+progress*2,0xffffff,220-progress*35);
+   }
    int radius=3+progress*2,alpha=256-progress*22;
    for(int d=0;d<8;d++){
     static const int dx[]={-3,-2,0,2,3,2,0,-2},dy[]={0,-2,-3,-2,0,2,3,2};
     int px=x+dx[d]*radius/3,py=y+dy[d]*radius/3;
-    sparkle(px,py,progress<5?3:1,0xffdd99,alpha);
+    static const uint32_t colors[]={0xffffff,0xff7777,0x9aff98,0x85cfff,0xffef87,0xf2a0ff,0xffc077,0xffffff};
+    sparkle(px,py,progress<5?3:1,colors[g->cell[i]<=7?g->cell[i]:0],alpha);
    }
    if(progress<5)sparkle(x,y,8-progress,0xffffff,alpha);
    continue;
@@ -148,16 +168,14 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  }
  clip_reset();
  char label[40];snprintf(label,sizeof label,"%llu",(unsigned long long)g->score);
- /* Original manual and footage place a score capsule and a vertical bonus
-  * meter at the left. Their frame art is recreated; lettering uses RO sprites. */
- for(int y=0;y<32;y++)rect(14,43+y,78,1,shade(0x334eae,145-y*3),240);
- rect_frame(14,43,78,32,0xa6c7ff,256);
- if(original_ready()){original_number(fb,53,48,g->score,150);original_message(fb,53,81,165,105);original_number(fb,53,98,s->level,112);}
- else {menu_text(fb,label,53,50,0xffffff);snprintf(label,sizeof label,"Level %u",s->level);menu_text(fb,label,53,81,0xffffff);}
- rect(39,121,25,157,0x09182e,230);rect_frame(39,121,25,157,0x9bbaff,256);
- int height=(int)(151u*s->bonus/BONUS_MAX);
- for(int x=0;x<19;x++)rect(42+x,275-height,1,height,shade(s->bonus<2000&&s->action?0xf44b35:0x57baff,70+(x<9?x:18-x)*10),256);
- if(height>0)rect(42,275-height,19,2,0xe3f8ff,200);
+ uint64_t hud_now=now_us();
+ if(!meter_clock)meter_shown=s->bonus;
+ else {uint64_t ms=(hud_now-meter_clock)/1000;meter_shown=hud_meter_step(meter_shown,s->bonus,ms>1000?1000:(unsigned)ms);}
+ meter_clock=hud_now;
+ if(s->over)meter_shown=s->bonus;
+ hud_frame(fb,meter_shown,s->action&&s->bonus<2000);
+ if(original_ready()){original_number(fb,53,48,g->score,150);original_number(fb,53,81,s->level,112);}
+ else {menu_text(fb,label,53,50,0xffffff);snprintf(label,sizeof label,"%u",s->level);menu_text(fb,label,53,82,0xffffff);}
  if(phase<0&&!s->over&&((lesson.stage==TUTORIAL_GUIDED)||(hints&&s->idle_ms>=HINT_MS&&!armed&&lesson.stage==TUTORIAL_OFF))){unsigned a,b;if(game_hint(g,&a,&b)){
  int x=BX+(int)(a%8)*CELL+15,y=BY+(int)(a/8)*CELL+15;
  int u=BX+(int)(b%8)*CELL+15,v=BY+(int)(b/8)*CELL+15;
@@ -303,7 +321,7 @@ int game_main(void){
  uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
   uint64_t now=now_us();if(music_ready){music_ready=music_tick(music);if(!music_ready)dirty=1;}unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
-  if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(12);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(!s.over&&now-last_draw>= (s.action||gain_until>now?100000u:180000u))dirty=1;}
+  if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(12);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(11);if(!s.over&&now-last_draw>= (meter_shown!=s.bonus||gain_until>now?33000u:s.action?100000u:180000u))dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
    if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
@@ -329,20 +347,20 @@ int game_main(void){
      else if(act==ACT_EXIT){checkpoint(&state,&s,hints);return 0;}
      else if(act==ACT_HINTS){hints=!hints;checkpoint(&state,&s,hints);}
      else if(act==ACT_HELP){
-      if(tutorial_begin(&lesson,&s)){scene_load(1);game_hint(&s.game,&cursor,0);armed=0;travel=0;touch_origin=64;gain_until=0;menu=0;last=now_us();}
+      if(tutorial_begin(&lesson,&s)){meter_reset();scene_load(1);game_hint(&s.game,&cursor,0);armed=0;travel=0;touch_origin=64;gain_until=0;menu=0;last=now_us();}
      }
      else if(act==ACT_SCORES){char label[128];snprintf(label,sizeof label,"Classic: %llu\nAction: %llu",(unsigned long long)state.best[0],(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
-     else if(act==ACT_CONTINUE){if(pause||state.active){if(!pause){s=state.session;scene_load(s.level);}menu=0;pause=0;page=MENU_MAIN;armed=0;touch_origin=64;last=now_us();}}
+     else if(act==ACT_CONTINUE){if(pause||state.active){if(!pause){s=state.session;scene_load(s.level);meter_reset();}menu=0;pause=0;page=MENU_MAIN;armed=0;touch_origin=64;last=now_us();}}
      else if(act==ACT_MAIN){checkpoint(&state,&s,hints);pause=0;page=MENU_MAIN;item=0;}
      else if(act==ACT_VOLUME||act==ACT_OPTIONS){parent=page;page=act==ACT_VOLUME?MENU_VOLUME:MENU_OPTIONS;item=0;}
      else if(act==ACT_BACK){page=parent;item=0;}
-     else if(act==ACT_CLASSIC||act==ACT_ACTION){if(!session_start(&s,act==ACT_ACTION,(uint32_t)now))return 1;scene_load(1);cursor=0;armed=0;gain_until=0;cue(14);menu=0;pause=0;page=MENU_MAIN;checkpoint(&state,&s,hints);start_effect(&s,cursor);last=now_us();}
+     else if(act==ACT_CLASSIC||act==ACT_ACTION){if(!session_start(&s,act==ACT_ACTION,(uint32_t)now))return 1;scene_load(1);meter_reset();cursor=0;armed=0;gain_until=0;cue(14);menu=0;pause=0;page=MENU_MAIN;checkpoint(&state,&s,hints);start_effect(&s,cursor);last=now_us();}
     }
     dirty=1;continue;
    }
    if(lesson.stage!=TUTORIAL_OFF&&((k=='k'&&a&&b==K_RETURN)||lesson.stage==TUTORIAL_DONE||s.over)){
     if((k=='k'&&a&&b==K_RETURN)||choose||(k=='t'&&a=='u'&&(lesson.stage==TUTORIAL_DONE||s.over))){
-     tutorial_end(&lesson,&s);scene_load(s.level?s.level:1);menu=1;pause=0;page=MENU_MAIN;item=0;armed=0;travel=0;touch_origin=64;gain_until=0;dirty=1;last=now_us();
+     tutorial_end(&lesson,&s);meter_reset();scene_load(s.level?s.level:1);menu=1;pause=0;page=MENU_MAIN;item=0;armed=0;travel=0;touch_origin=64;gain_until=0;dirty=1;last=now_us();
     }
     continue;
    }

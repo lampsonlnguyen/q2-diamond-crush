@@ -42,7 +42,7 @@ mkdir -p dist/.diamond-crush
 cp build/q2-diamond-crush dist/.diamond-crush/q2-diamond-crush
 python3 tools/icon.py dist/.diamond-crush
 cp card/q2app dist/.diamond-crush/
-for asset in title.dct menu.dct; do
+for asset in title.dct menu.dct gems.dct; do
     if [ -f "card/$asset" ]; then cp "card/$asset" dist/.diamond-crush/; fi
 done
 cp LICENSE-ChallengerDeep.txt LICENSE dist/.diamond-crush/

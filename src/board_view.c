@@ -8,6 +8,7 @@
 #include "original.h"
 #include "board_input.h"
 #include "tutorial.h"
+#include "gem_atlas.h"
 static Tutorial lesson;
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,8 +75,12 @@ static void gem_paint(unsigned v,int x,int y){
  line(x-5,y-6,x+1,y-8,0xffffff,256);
 }
 /* Cache the seven procedural gems once; sentinel is outside the RGB range. */
-static uint32_t gem_cache[7][28*28];
+static uint32_t gem_cache[GEM_COUNT][GEM_PIXELS];
+static int textured_gems;
 static void gem_init(void){
+ textured_gems=gem_atlas_load("gems.dct",gem_cache);
+ if(textured_gems){logf_("Loaded optional gem textures from player asset pack");return;}
+ logf_("Gem atlas unavailable: using legacy prototype artwork");
  for(unsigned v=1;v<=7;v++){
   fill(0x01000000u);gem_paint(v,14,14);
   for(int y=0;y<28;y++)for(int x=0;x<28;x++)gem_cache[v-1][y*28+x]=fb[y*VIEW_W+x];
@@ -87,7 +92,9 @@ static void gem_draw(unsigned v,int x,int y){
   int yy=y+j-14;if(yy<clip_y0||yy>=clip_y1)continue;
   for(int i=0;i<28;i++){
    int xx=x+i-14;if(xx<clip_x0||xx>=clip_x1)continue;
-   uint32_t p=gem_cache[v-1][j*28+i];if(p!=0x01000000u)fb[yy*VIEW_W+xx]=p;
+   uint32_t p=gem_cache[v-1][j*28+i];
+   if(textured_gems)fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],p);
+   else if(p!=0x01000000u)fb[yy*VIEW_W+xx]=p;
   }
  }
 }
@@ -157,7 +164,13 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  int pulse=100+(int)(visual_tick%6)*25;
  corners(x,y,0x66ffff,pulse);corners(u,v,0x66ffff,pulse);
  int px=x+(u-x)*(int)(visual_tick%5)/4,py=y+(v-y)*(int)(visual_tick%5)/4;
- sparkle(px,py,5,0xffffff,256);
+ /* Original manual describes a directional arrow hint. */
+ int dx=(u-x)/CELL,dy=(v-y)/CELL;
+ line(x+dx*6,y+dy*6,u-dx*5,v-dy*5,0x0a203c,240);
+ line(x+dx*6,y+dy*6,u-dx*5,v-dy*5,0xffffff,pulse);
+ line(u-dx*5,v-dy*5,u-dx*11-dy*5,v-dy*11+dx*5,0xffffff,pulse);
+ line(u-dx*5,v-dy*5,u-dx*11+dy*5,v-dy*11-dx*5,0xffffff,pulse);
+ sparkle(px,py,3,0xffffff,pulse);
  }}
  if(phase==ANIM_CLEAR){
   int x=BX+(int)(cascade_cell%8)*CELL+15;
@@ -198,8 +211,10 @@ static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t o
  preview.game.score= ((Session *)ctx)->game.score+(g->score-((Session *)ctx)->game.score)*preview.level;
  if(kind==ANIM_CLEAR){uint8_t marks[64];unsigned base;cascade_size=game_matches(g,marks,&base);cascade_points=base*(chain>3?3:chain)*preview.level;cascade_cell=0;for(unsigned i=0;i<64;i++)if(mask[i]){cascade_cell=i;break;}}
  phase=kind;swap_a=a;swap_b=b;clear_mask=mask;fall_offset=offset;
+ unsigned frame_us=16000;
+ if(kind==ANIM_FALL){unsigned deepest=0;for(unsigned i=0;i<64;i++)if((unsigned)offset[i]>deepest)deepest=(unsigned)offset[i];frame_us=10000+deepest*1800;}
  for(progress=0;progress<=FRAMES&&!quit_asked();progress++){
-  uint64_t start=now_us();render(&preview,64,0,64,0);uint64_t elapsed=now_us()-start;if(elapsed<16000)sleep_us((unsigned)(16000-elapsed));
+  uint64_t start=now_us();render(&preview,64,0,64,0);uint64_t elapsed=now_us()-start;if(elapsed<frame_us)sleep_us((unsigned)(frame_us-elapsed));
  }
  phase=-1;clear_mask=0;fall_offset=0;
 }

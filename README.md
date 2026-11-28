@@ -18,3 +18,6 @@ Copy `title.dct` from the supplied artwork pack beside `q2app`. The game uses th
 
 ## Original executable port (active direction)
 The existing native application is a compatibility prototype, not a faithful binary port. See [original execution plan](docs/original-executable-port.md) and run the read-only preflight tool before starting the upstream original-game runner.
+
+## Optional original-manual gem textures
+Run `python3 tools/prepare_gems.py 'Bejeweled 1.0.ipg' card/gems.dct --preview gems.png` (Pillow). Or generate the same file directly in the installed card folder. The source is the player's exact English manual screenshot, not the original sprite atlas; the mask and upsampling are recreated. The alpha renderer uses this pack when present and otherwise retains legacy prototype gems. No proprietary pixels are committed. Build includes card/gems.dct only when locally present. Original high-resolution atlas recovery remains outstanding.

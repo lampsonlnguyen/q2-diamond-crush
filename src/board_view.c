@@ -129,7 +129,7 @@ static void checkpoint(Save *state,const Session *s,int hints){
  if(!save_write("diamond-save.dat",state))logf_("Save failed");
 }
 static void menu_draw(int item,int hints,int pause,int active){
- memcpy(fb,menu_bg,sizeof menu_bg);darken(170);ui_label(pause?"PAUSED":"BEJEWELED",187,32,3,0xffffff);
+ memcpy(fb,menu_bg,sizeof menu_bg);darken(170);ui_label(pause?"PAUSED":"DIAMOND CRUSH",187,32,3,0xffffff);
  char volume[32],track[32];snprintf(volume,sizeof volume,"SFX %u%%",effects*100/256);
  if(music&&!music_ready)snprintf(track,sizeof track,"MUSIC: NO PCM");else snprintf(track,sizeof track,"MUSIC %u%%",music*100/256);
  const char *items[]={pause?"RESUME":active?"CONTINUE GAME":"NO SAVED GAME",pause?"MAIN MENU":"START CLASSIC GAME","START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","HIGH SCORES",volume,track,"EXIT"};
@@ -138,7 +138,7 @@ static void menu_draw(int item,int hints,int pause,int active){
 }
 int game_main(void){
  Zip *z=zip_open("Bejeweled 1.0.ipg");
- if(!z){message("BEJEWELED","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
+ if(!z){message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
  int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
  if(!load_plane(menu_bg,z,"bejeweled_game2.ro",2,0,0,VIEW_W,VIEW_H))memcpy(menu_bg,backdrop,sizeof menu_bg);
  if(ok&&snd_on())cues_load(z);

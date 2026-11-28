@@ -45,9 +45,8 @@ cp card/q2app dist/.diamond-crush/
 if [ ! -f card/title.dct ]; then
     echo "WARNING: approved title.dct is missing; this alpha needs the separate title asset." >&2
 fi
-for asset in title.dct gems.dct; do
-    if [ -f "card/$asset" ]; then cp "card/$asset" dist/.diamond-crush/; fi
-done
+if [ -f card/title.dct ]; then cp card/title.dct dist/.diamond-crush/; fi
+# gems.dct contains user-derived original artwork; never ship in public builds.
 cp LICENSE-ChallengerDeep.txt LICENSE dist/.diamond-crush/
 cp card/README.txt dist/.diamond-crush/README.txt
 cd dist && zip -q q2-diamond-crush.zip .diamond-crush/* && cd ..

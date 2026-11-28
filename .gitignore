@@ -3,3 +3,8 @@ dist/
 *.ipg
 *.ro
 *.ppm
+
+card/gems.dct
+card/music/
+card/diamond-save.dat*
+card/audio-source.cfg*

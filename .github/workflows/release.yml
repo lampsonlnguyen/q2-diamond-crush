@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y clang lld gcc make python3 python3-pil fonts-dejavu-core zip libasound2-dev
-      - run: python3 -m unittest discover -s tools -p 'test_ipg_preflight.py'
+      - run: python3 -m unittest discover -s tools -p 'test_*.py'
       - run: make check && make app && make preview && make board-preview
       - run: python3 tools/renderer_smoke.py
       - run: ./build.sh
-      - run: python3 tools/check_package.py dist/q2-diamond-crush.zip
+      - run: python3 tools/check_package.py dist/q2-diamond-crush.zip --require-title
       - run: readelf -h -l -d build/q2-diamond-crush
       - run: gh release create "$GITHUB_REF_NAME" dist/q2-diamond-crush.zip --verify-tag --prerelease --title "Diamond Crush $GITHUB_REF_NAME" --notes "Experimental Q2 build. Requires your own Bejeweled 1.0.ipg. Requires Q2 Pod audio=2 for dynamic sound ownership. Install the approved title.dct separately if absent. Physical hardware validation and original asset fidelity remain pending."
         env:

@@ -1,4 +1,5 @@
 import struct,sys,zipfile,zlib
+from prepare_assets import valid_title
 with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
     prefix=".diamond-crush/"
@@ -10,7 +11,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     manifest=dict(line.split("=",1) for line in z.read(prefix+"q2app").decode().splitlines() if "=" in line)
     assert manifest.get("name")=="Diamond Crush" and manifest.get("game")=="1" and manifest.get("audio")=="2", "audio2 manifest required"
     assert manifest.get("root")!="1"
-    assert not any(n.endswith(("diamond-save.dat","audio-source.cfg","menu.dct")) for n in z.namelist()), "do not overwrite player state or install obsolete menu art"
+    assert not any(n.endswith(("diamond-save.dat","audio-source.cfg","menu.dct","gems.dct")) for n in z.namelist()), "do not overwrite player state or install obsolete menu art"
     elf=z.read(prefix+"q2-diamond-crush")
     assert elf[:6]==b"\x7fELF\x01\x01" and struct.unpack_from("<H",elf,18)[0]==8
     for name,size in (("icon.png",52),("icon-40.png",40),("pane.png",96)):
@@ -38,9 +39,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
             assert min(alpha)==0 and max(alpha)==255
     if prefix+"title.dct" in z.namelist():
         data=z.read(prefix+"title.dct")
-        assert len(data)==286220 and data[:8]==b"DCTITLE1", "Invalid title asset"
+        assert valid_title(data), "Title does not match the exact approved artwork"
         print("Animated title asset included and format validated")
     else:
+        assert "--require-title" not in sys.argv[2:], "Tagged release requires approved card/title.dct"
         print("WARNING: title.dct absent; install the separate approved title asset")
     assert not any(n.lower().endswith((".ipg",".pcm",".m4a",".wav",".s16")) for n in z.namelist())
 print("Package and Q2 Pod 1.9.6 icons validated")

@@ -1,4 +1,4 @@
-/* Native board preview using the player's original RO backgrounds. Gems use recreated faceted artwork. */
+/* Native compatibility renderer using player-supplied original RO backgrounds and local gem textures. */
 #include "ps.h"
 #include "ro.h"
 #include "mode.h"
@@ -50,45 +50,13 @@ static void scene_load(unsigned level){
  if(load_scene(z,id))scene=id;
  zip_close(z);
 }
-/* Recreated faceted gem artwork, not original extracted sprites. */
-static uint32_t shade(uint32_t c,int k){
- unsigned r=((c>>16)&255)*k/100,g=((c>>8)&255)*k/100,b=(c&255)*k/100;
- return ((r>255?255:r)<<16)|((g>255?255:g)<<8)|(b>255?255:b);
-}
-static void gem_paint(unsigned v,int x,int y){
- static const uint32_t colors[]={0,0xe13c34,0x49ca58,0x3086e8,0xf3d34a,0xb15ae1,0xef9239,0xe7eff8};
- static const signed char outlines[7][8][2]={
- {{-8,-12},{8,-12},{12,-8},{12,8},{8,12},{-8,12},{-12,8},{-12,-8}},
- {{0,-13},{8,-10},{12,0},{8,10},{0,13},{-8,10},{-12,0},{-8,-10}},
- {{-5,-12},{5,-12},{12,-5},{12,5},{5,12},{-5,12},{-12,5},{-12,-5}},
- {{0,-13},{7,-6},{13,0},{7,6},{0,13},{-7,6},{-13,0},{-7,-6}},
- {{0,-13},{6,-3},{12,8},{8,11},{0,11},{-8,11},{-12,8},{-6,-3}},
- {{-6,-12},{6,-12},{12,-4},{12,5},{6,12},{-6,12},{-12,5},{-12,-4}},
- {{-12,-8},{12,-8},{11,-4},{8,3},{0,12},{-8,3},{-11,-4},{-12,-6}}};
- if(v<1||v>7)return;
- const signed char (*p)[2]=outlines[v-1];uint32_t c=colors[v];
- for(int i=0;i<8;i++){int j=(i+1)%8;
-  int ax=p[i][0],ay=p[i][1],bx=p[j][0],by=p[j][1];
-  int u=ax*3/5,w=ay*3/5,z=bx*3/5,t=by*3/5;
-  int k=ay+by<0?145:ay+by>8?55:85;
-  tri(x+ax,y+ay,x+bx,y+by,x+u,y+w,shade(c,k),256);
-  tri(x+u,y+w,x+bx,y+by,x+z,y+t,shade(c,k),256);
-  tri(x,y-2,x+u,y+w,x+z,y+t,shade(c,ay+by<0?120:95),256);
-  line(x+ax,y+ay,x+bx,y+by,shade(c,45),256);
- }
- line(x-5,y-6,x+1,y-8,0xffffff,256);
-}
-/* Cache the seven procedural gems once; sentinel is outside the RGB range. */
+/* Do not silently substitute independently drawn gems. The existing
+ * atlas format can also carry higher quality authorized original captures. */
 static uint32_t gem_cache[GEM_COUNT][GEM_PIXELS];
-static int textured_gems;
-static void gem_init(void){
- textured_gems=gem_atlas_load("gems.dct",gem_cache);
- if(textured_gems){logf_("Loaded optional gem textures from player asset pack");return;}
- logf_("Gem atlas unavailable: using legacy prototype artwork");
- for(unsigned v=1;v<=7;v++){
-  fill(0x01000000u);gem_paint(v,14,14);
-  for(int y=0;y<28;y++)for(int x=0;x<28;x++)gem_cache[v-1][y*28+x]=fb[y*VIEW_W+x];
- }
+static int gem_init(void){
+ int ok=gem_atlas_load("gems.dct",gem_cache);
+ logf_(ok?"Loaded player-supplied gem textures":"Missing or invalid gems.dct; resource preparation required");
+ return ok;
 }
 static void gem_draw(unsigned v,int x,int y){
  if(v<1||v>7)return;
@@ -97,8 +65,7 @@ static void gem_draw(unsigned v,int x,int y){
   for(int i=0;i<BOARD_GEM_SIZE;i++){
    int xx=x+i-BOARD_GEM_SIZE/2;if(xx<clip_x0||xx>=clip_x1)continue;
    uint32_t p=gem_cache[v-1][(j*28/BOARD_GEM_SIZE)*28+i*28/BOARD_GEM_SIZE];
-   if(textured_gems)fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],p);
-   else if(p!=0x01000000u)fb[yy*VIEW_W+xx]=p;
+   fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],p);
   }
  }
 }
@@ -109,7 +76,7 @@ static void gem_fade(unsigned v,int x,int y,int size,unsigned opacity){
   for(int i=0;i<size;i++){
    int xx=x+i-size/2;if(xx<clip_x0||xx>=clip_x1)continue;
    uint32_t c=gem_cache[v-1][(j*28/size)*28+i*28/size];
-   unsigned a=textured_gems?c>>24:c==0x01000000u?0:255;
+   unsigned a=c>>24;
    if(a)fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],((a*opacity/255)<<24)|(c&0xffffffu));
   }
  }
@@ -270,6 +237,15 @@ static void checkpoint(Save *state,const Session *s,int hints){
  if(!save_write("diamond-save.dat",state))logf_("Save failed");
 }
 static int title_ready;
+static int asset_notice(const char *body){
+ title_unload();message("RESOURCE ERROR",body);
+ while(!quit_asked()){
+  int k,a,b,c;
+  while(next_event(&k,&a,&b,&c))if(k=='k'&&a&&(b==K_RETURN||b==K_CENTRE))return 1;
+  sleep_us(50000);
+ }
+ return 1;
+}
 static uint64_t title_started,title_last_frame;
 enum { TITLE_FRAME_US=60000, TITLE_MIN_US=750000 };
 static void splash_frame(void){
@@ -348,24 +324,24 @@ int game_main(void){
  int cues_loaded=0;
  uint64_t phase_start=now_us();
  Zip *z=zip_open("Bejeweled 1.0.ipg");
- if(!z){title_unload();message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
+ if(!z)return asset_notice("Place Bejeweled 1.0.ipg beside q2app. Return to exit.");
  logf_("IPG directory: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  int ok=load_scene(z,1);
  logf_("Board planes: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
- if(!original_load(resource_data,resource_size))logf_("Original numeral and message graphics unavailable");
+ int sprites_ok=original_load(resource_data,resource_size);
+ if(!sprites_ok)logf_("Original numeral and message graphics unavailable");
  free(resource_data);
  logf_("Original sprites: %u pixel bytes, %llu ms",original_pixel_bytes(),(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
- if(ok&&!audio_system){cues_load(z);cues_loaded=1;}
+ int gems_ok=gem_init();
+ if(ok&&sprites_ok&&gems_ok&&!audio_system){cues_load(z);cues_loaded=1;}
  logf_("Audio cues: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
- gem_init();
- logf_("Gem preparation: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));
- splash_frame();
  zip_close(z);
- if(!ok){title_unload();message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
+ if(!ok||!sprites_ok)return asset_notice("Original board or message sprites could not be decoded. Check your IPG. Return to exit.");
+ if(!gems_ok)return asset_notice("Missing or invalid gems.dct. Prepare assets with tools/prepare_assets.py on a computer, then copy gems.dct here. Return to exit.");
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
@@ -470,10 +446,10 @@ int board_preview(unsigned seed,int action,int capture_move){
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return 0;
  int ok=load_scene(z,1);
  unsigned n=0;uint8_t *p=zip_read(z,"bejeweled_game2.ro",&n);
- if(!original_load(p,n))logf_("Original sprites unavailable");
+ int sprites_ok=original_load(p,n);
  free(p);zip_close(z);
- if(!ok){original_unload();return 0;}
- gem_init();Session session;
+ if(!ok||!sprites_ok||!gem_init()){original_unload();return 0;}
+ Session session;
  if(!session_start(&session,action,seed)){original_unload();return 0;}
  meter_reset();render(&session,0,0,64,0);
  if(capture_move){

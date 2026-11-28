@@ -8,19 +8,19 @@ Download the tested CI artifact from Actions (or a tagged prerelease), unzip the
 Classic and Action modes, automatic saves, best scores, hints, sound effects, optional music. Use the wheel to move, Centre to select/swap, Return to pause. Touch two adjacent gems to swap. See [optional music setup](docs/music.md).
 
 ## Build
-`make check && make app && make preview`, then `./build.sh` and `python3 tools/check_package.py dist/q2-diamond-crush.zip`. Requires Clang, LLD, GCC, Python, zip and ALSA development files on Linux. Tag `v*` to run the prerelease workflow.
+`make check && make app && make preview`, then `./build.sh` and `python3 tools/check_package.py dist/q2-diamond-crush.zip`. Requires Clang, LLD, GCC, Python, zip and ALSA development files on Linux. Tag `v*` to run the prerelease workflow only after the exact approved title.dct is committed; the release validator requires it.
 
 ## Known limitations
-Recreated gems, approximate scoring and timing, hardware validation and performance measurements pending. No claims of exact iPod emulation or stable hardware release.
+Manual-derived gem textures, approximate scoring and timing, hardware validation and performance measurements pending. No claims of exact iPod emulation or stable hardware release.
 
 ## Optional approved title artwork
-Copy `title.dct` from the supplied artwork pack beside `q2app`. The game uses the actual approved purple logo and blue landscape, independently animated center gem and moving orbital highlights. Without the pack the game skips the custom splash. For local regeneration, `python3 tools/prepare_title.py approved.png card` (requires Pillow, NumPy and OpenCV). The build includes `card/title.dct` when present. No mockup or original art is embedded in the repository. Run `build/title-preview card/title.dct 0 title.ppm` for a real renderer preview.
+Copy `title.dct` from the supplied artwork pack beside `q2app`. The game uses the actual approved purple logo and green landscape, independently animated center gem and moving orbital highlights. Without the pack the game shows an explicit missing-artwork notice. For local regeneration, `python3 tools/prepare_title.py approved.png card` (requires Pillow, NumPy and OpenCV). The build includes `card/title.dct` when present. No mockup or original art is embedded in the repository. Run `build/title-preview card/title.dct 0 title.ppm` for a real renderer preview.
 
 ## Original executable port (active direction)
 The existing native application is a compatibility prototype, not a faithful binary port. See [original execution plan](docs/original-executable-port.md) and run the read-only preflight tool before starting the upstream original-game runner.
 
-## Optional original-manual gem textures
-Run `python3 tools/prepare_gems.py 'Bejeweled 1.0.ipg' card/gems.dct --preview gems.png` (Pillow). Or generate the same file directly in the installed card folder. The source is the player's exact English manual screenshot, not the original sprite atlas; the mask and upsampling are recreated. The alpha renderer uses this pack when present and otherwise retains legacy prototype gems. No proprietary pixels are committed. Build includes card/gems.dct only when locally present. Original high-resolution atlas recovery remains outstanding.
+## Required local gem textures
+Run `python3 tools/prepare_gems.py 'Bejeweled 1.0.ipg' card/gems.dct --preview gems.png` (Pillow). Or generate the same file directly in the installed card folder. The source is the player's exact English manual screenshot, not the original sprite atlas; the mask and upsampling are recreated. The alpha renderer requires a valid atlas and no longer draws procedural substitute gems. No proprietary pixels are committed or included in public build packages. Original high-resolution atlas recovery remains outstanding.
 
 ## Fidelity policy
 Only the name and approved title screen are intentionally customized. Gameplay, menus, sound, art and animations should match the original; the current neutral menu and incomplete gem/animation resources are temporary, not approved redesigns. `menu.dct` is no longer used or packaged. Original WAV match, large-match, cascade, start and game-over cues are loaded from the supplied IPG. Their trigger mapping is reconstructed from observed gameplay and filenames, not an exact recovered original event table.
@@ -39,3 +39,6 @@ The Volume menu uses the firmware's card-game volume interface when it acknowled
 Options > Audio Source switches between Game (original sound effects and optional game music) and System (leave playback to Q2 Pod; game sounds muted). The selection persists in `audio-source.cfg`, independent of DC02 saves. The app waits for the firmware's audio grant before opening ALSA and closes the mixer/PCM before returning ownership. Local-player playback is restored by firmware; Spotify/radio may remain paused. Touch/swipe or wheel/Centre still operate the board in System mode; playback keys may belong to the system. This is an explicit source setting, not exact original automatic music coexistence. Requires Q2 Pod firmware supporting audio=2; older builds may be silent or have legacy exclusive audio. No root access, no audio mixing across separate PCM owners.
 
 See [alpha integration checklist](docs/alpha-integration.md) before tagging a release; a successful build does not establish original-game parity or physical audio routing.
+
+## One-step local resource setup
+Install Pillow and run `python3 tools/prepare_assets.py 'Bejeweled 1.0.ipg' /path/to/.diamond-crush --title /path/to/title.dct` after merging the alpha build onto your SD card. The helper checks the approved title hash, validates the IPG archive, prepares the manual-derived gem textures only if missing/invalid, and preserves an existing valid atlas, saves and audio preference. Music preparation is optional and separate. The original full-resolution menu and gem assets remain unavailable. The tagged release gate now refuses to publish if the approved title is absent; ordinary CI alphas can still be built without it.

@@ -39,6 +39,14 @@ def main():
             z.writestr('bejeweled_game1.ro',archive([(b'aPLN',1,plane(320,240))]))
             z.writestr('bejeweled_game2.ro',archive([(b'aPLN',1,plane(240,240)),(b'aBST',1,bank(162,6)),(b'aBST',12,bank(169,10))]))
         out=root/'board.ppm'
+        command=[str(exe),str(root),str(out),'42','0']
+        # Normal rendering refuses absent/corrupt assets rather than falling back.
+        assert subprocess.run(command,timeout=30).returncode!=0
+        (root/'gems.dct').write_bytes(b'DCGEMS01'+b'\0'*12)
+        assert subprocess.run(command,timeout=30).returncode!=0
+        # Synthetic fixtures only: seven distinct RGBA tiles.
+        colors=[(230,20,20),(20,220,20),(20,20,230),(220,210,20),(180,20,200),(240,120,20),(230,230,230)]
+        (root/'gems.dct').write_bytes(b'DCGEMS01'+b''.join(bytes((*rgb,255))*784 for rgb in colors))
         subprocess.run([str(exe),str(root),str(out),'42','0','--move'],check=True,timeout=30)
         frames=sorted(root.glob('board.ppm.*.ppm'))
         assert 30<=len(frames)<=4096, len(frames)

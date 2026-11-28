@@ -1,0 +1,30 @@
+name: Download CC0 gem alternative
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/prepare_cc0_gems.py'
+      - '.github/workflows/cc0-gems.yml'
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y python3-pil clang lld gcc make zip fonts-dejavu-core
+      - name: Download licensed artwork
+        run: |
+          mkdir -p build/cc0
+          curl --fail --location --retry 3 --max-time 90 --user-agent 'DiamondCrushAssetBuild/1.0' 'https://opengameart.org/sites/default/files/gem_bomb_rainbow.png' -o build/cc0/source.png
+          python3 tools/prepare_cc0_gems.py build/cc0/source.png card --preview build/cc0/gems-preview.png
+      - run: ./build.sh
+      - run: python3 tools/check_package.py dist/q2-diamond-crush.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: diamond-crush-cc0-alternative
+          path: |
+            dist/q2-diamond-crush.zip
+            card/gems-cc0.dct
+            card/gems-cc0.json
+            build/cc0/gems-preview.png

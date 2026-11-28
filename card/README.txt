@@ -9,3 +9,5 @@ Volume uses Q2 Pod native requests where supported. Brightness uses temporary mi
 Options > Audio Source: Game or System. System mode leaves music to Q2 Pod and mutes game sound. Requires firmware audio=2 support. The preference is saved independently of game saves. Touch/swipe or wheel/Centre controls the board while system music owns playback keys.
 
 A missing/invalid gem atlas or original sprite bank now shows an actionable error instead of drawing substitute assets. Return exits without overwriting the save.
+
+Optional alternative: gems-cc0.dct (Bondoki CC0) works when no valid local gems.dct is present. Local original-derived gems take priority. Keep the provenance JSON with the alternative atlas. Original IPG still required.

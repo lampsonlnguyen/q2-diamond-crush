@@ -45,3 +45,6 @@ Install Pillow and run `python3 tools/prepare_assets.py 'Bejeweled 1.0.ipg' /pat
 
 ## Original runtime texture capture
 See [Fliwheel capture workflow](docs/fliwheel-texture-capture.md). The opt-in host-only hook captures decoded original RGBA uploads, updates, and sampled live texture state from a legally readable original bundle. It does not change Q2 runtime dependencies. Texture maps must be explicitly reviewed before import. No runtime captures have been obtained from the supplied protected IPG.
+
+## Optional downloadable CC0 gemstone alternative
+Bondoki's [Rotating Gems for Match3](https://opengameart.org/content/rotating-gems-for-match3) (CC0) supplies seven distinct colored gem sprites. The separate `Download CC0 gem alternative` workflow downloads the source and converts one normal frame per color into a 21,960-byte `gems-cc0.dct` with provenance and a preview. Local `gems.dct` always takes precedence. To try the alternative, retain a backup of local `gems.dct` and rename it temporarily. No game rules, original backgrounds, title or menus are modified. The alternative is not the original artwork; visual review is pending. Original IPG is still required. Regular builds remain offline-capable.

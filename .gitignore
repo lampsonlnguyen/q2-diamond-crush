@@ -12,3 +12,6 @@ card/audio-source.cfg*
 *.dctex
 *.dct.provenance.json
 capture/
+
+card/gems-cc0.dct
+card/gems-cc0.json

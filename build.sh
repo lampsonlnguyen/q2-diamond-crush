@@ -47,6 +47,9 @@ if [ ! -f card/title.dct ]; then
 fi
 if [ -f card/title.dct ]; then cp card/title.dct dist/.diamond-crush/; fi
 # gems.dct contains user-derived original artwork; never ship in public builds.
+if [ -f card/gems-cc0.dct ] && [ -f card/gems-cc0.json ]; then
+    cp card/gems-cc0.dct card/gems-cc0.json dist/.diamond-crush/
+fi
 cp LICENSE-ChallengerDeep.txt LICENSE dist/.diamond-crush/
 cp card/README.txt dist/.diamond-crush/README.txt
 cd dist && zip -q q2-diamond-crush.zip .diamond-crush/* && cd ..

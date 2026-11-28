@@ -56,6 +56,14 @@ def main():
             assert raw.startswith(header) and len(raw)==len(header)+375*320*3
         assert frames[0].read_bytes()!=frames[-1].read_bytes()
         assert out.read_bytes()==frames[-1].read_bytes()
+        # The separately named licensed alternative works without local gems.
+        (root/"gems.dct").rename(root/"gems-cc0.dct")
+        subprocess.run(command,check=True,timeout=30)
+        fallback=out.read_bytes()
+        # Local original-derived atlas wins if both exist.
+        (root/"gems.dct").write_bytes(b"DCGEMS01"+b"".join(bytes((255-r,255-g,255-b,255))*784 for r,g,b in colors))
+        subprocess.run(command,check=True,timeout=30)
+        assert out.read_bytes()!=fallback
         assert not (root/'diamond-save.dat').exists()
         print(f'Actual renderer smoke test: {len(frames)} frames, valid PPM and changed board, no save writes')
 if __name__=='__main__': main()

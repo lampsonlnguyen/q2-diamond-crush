@@ -54,9 +54,10 @@ static void scene_load(unsigned level){
  * atlas format can also carry higher quality authorized original captures. */
 static uint32_t gem_cache[GEM_COUNT][GEM_PIXELS];
 static int gem_init(void){
- int ok=gem_atlas_load("gems.dct",gem_cache);
- logf_(ok?"Loaded player-supplied gem textures":"Missing or invalid gems.dct; resource preparation required");
- return ok;
+ if(gem_atlas_load("gems.dct",gem_cache)){logf_("Loaded player-supplied gem textures");return 1;}
+ if(gem_atlas_load("gems-cc0.dct",gem_cache)){logf_("Loaded Bondoki CC0 alternative gem textures (not original)");return 1;}
+ logf_("Missing or invalid local and CC0 gem textures; resource preparation required");
+ return 0;
 }
 static void gem_draw(unsigned v,int x,int y){
  if(v<1||v>7)return;
@@ -341,7 +342,7 @@ int game_main(void){
  splash_frame();
  zip_close(z);
  if(!ok||!sprites_ok)return asset_notice("Original board or message sprites could not be decoded. Check your IPG. Return to exit.");
- if(!gems_ok)return asset_notice("Missing or invalid gems.dct. Prepare assets with tools/prepare_assets.py on a computer, then copy gems.dct here. Return to exit.");
+ if(!gems_ok)return asset_notice("Missing valid gem atlas. Install gems.dct or the optional gems-cc0.dct alternative. Return to exit.");
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();

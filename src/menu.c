@@ -53,14 +53,15 @@ void menu_button(uint32_t *dst,const char *s,int row,int selected,int enabled){
  for(int j=0;j<23;j++)for(int i=0;i<MENU_WIDTH;i++){
   unsigned a=cover(i,j,MENU_WIDTH,23,11);if(!a)continue;
   unsigned inner=(i>0&&i<MENU_WIDTH-1&&j>0&&j<22)?cover(i-1,j-1,MENU_WIDTH-2,21,10):0;
-  uint32_t edge=selected?0xefc3ff:0x7389d6;
-  uint32_t top=selected?0xa761f5:0x506aaf;
-  uint32_t bottom=selected?0x5432b8:0x182953;
+  uint32_t edge=selected?0xf4cbff:0x6a7cae;
+  uint32_t top=selected?0xae64f8:0x405c98;
+  uint32_t bottom=selected?0x31227f:0x121d42;
   uint32_t col=blend(top,bottom,(unsigned)(j*255/22));
-  if(j<7)col=blend(col,0xffffff,(unsigned)(45-j*5));
+  if(j<8)col=blend(col,0xffffff,(unsigned)(65-j*7));
+  if(!selected)col=blend(dst[(y+j)*W+MENU_LEFT+i],col,210);
   dot(dst,MENU_LEFT+i,y+j,edge,a);
   dot(dst,MENU_LEFT+i,y+j,col,inner);
  }
  if(selected)for(int j=-5;j<=5;j++)for(int i=0;i<7- (j<0?-j:j);i++)dot(dst,MENU_LEFT+13+i,y+11+j,0xffffff,255);
- menu_text(dst,s,187,y+4,enabled?0xffffff:0xb0b9d3);
+ menu_text(dst,s,187,y+2,enabled?0xffffff:0xb0b9d3);
 }

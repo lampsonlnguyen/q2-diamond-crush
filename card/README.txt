@@ -1,1 +1,1 @@
-Copy .diamond-crush to the SD card root. Place your own Bejeweled 1.0.ipg inside it beside q2app. Launch from Games. Return pauses; hold Return to exit. Alpha: hardware validation pending.
+Copy .diamond-crush to the SD card root. Place your own Bejeweled 1.0.ipg inside it beside q2app. Also copy menu.dct and title.dct from the approved landscape artwork pack into the same directory. If these are absent the game cannot display the approved artwork. Launch from Games. Return pauses; hold Return to exit. Alpha: hardware validation pending.

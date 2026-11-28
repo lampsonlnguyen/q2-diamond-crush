@@ -42,6 +42,9 @@ mkdir -p dist/.diamond-crush
 cp build/q2-diamond-crush dist/.diamond-crush/q2-diamond-crush
 python3 tools/icon.py dist/.diamond-crush
 cp card/q2app dist/.diamond-crush/
+if [ ! -f card/title.dct ]; then
+    echo "WARNING: approved title.dct is missing; this alpha needs the separate title asset." >&2
+fi
 for asset in title.dct gems.dct; do
     if [ -f "card/$asset" ]; then cp "card/$asset" dist/.diamond-crush/; fi
 done

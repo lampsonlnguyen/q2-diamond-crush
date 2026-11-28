@@ -24,3 +24,6 @@ Run `python3 tools/prepare_gems.py 'Bejeweled 1.0.ipg' card/gems.dct --preview g
 
 ## Fidelity policy
 Only the name and approved title screen are intentionally customized. Gameplay, menus, sound, art and animations should match the original; the current neutral menu and incomplete gem/animation resources are temporary, not approved redesigns. `menu.dct` is no longer used or packaged. Original WAV match, large-match, cascade, start and game-over cues are loaded from the supplied IPG. Their trigger mapping is reconstructed from observed gameplay and filenames, not an exact recovered original event table.
+
+## Loading screen installation
+The approved animated title appears before IPG decoding and remains visible for at least 1.8 seconds, independent of queued input. If `title.dct` is absent or invalid, an explicit notice appears. Put the approved 286220-byte `title.dct` (SHA-256 `dcad34dd7614cfb08870682addf058fca28c345d7f17020544f9987986c505e8`) beside `q2app` on the SD card. To include it in every build, commit that file as `card/title.dct`; CI warns when it is missing and validates the file format when present. This alpha does not currently contain that binary asset in the repository.

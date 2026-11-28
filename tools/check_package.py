@@ -29,5 +29,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
                     assert not a or (r,g,b)==(255,255,255)
                     alpha.append(a)
             assert min(alpha)==0 and max(alpha)==255
+    if prefix+"title.dct" in z.namelist():
+        data=z.read(prefix+"title.dct")
+        assert len(data)==286220 and data[:8]==b"DCTITLE1", "Invalid title asset"
+        print("Animated title asset included and format validated")
+    else:
+        print("WARNING: title.dct absent; install the separate approved title asset")
     assert not any(n.lower().endswith((".ipg",".pcm",".m4a",".wav")) for n in z.namelist())
 print("Package and Q2 Pod 1.9.6 icons validated")

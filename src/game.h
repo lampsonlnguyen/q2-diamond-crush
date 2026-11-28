@@ -1,0 +1,11 @@
+#ifndef DIAMOND_GAME_H
+#define DIAMOND_GAME_H
+#include <stdint.h>
+enum { BOARD_N=8, GEM_TYPES=7 };
+typedef struct { uint8_t cell[64]; uint32_t rng; uint64_t score; } Game;
+typedef struct { unsigned removed, cascades; uint64_t points; } Move;
+int game_init(Game *g,uint32_t seed);
+int game_hint(const Game *g,unsigned *a,unsigned *b);
+int game_swap(Game *g,unsigned a,unsigned b,Move *out);
+unsigned game_matches(const Game *g,uint8_t mask[64],unsigned *base);
+#endif

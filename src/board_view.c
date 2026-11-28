@@ -380,7 +380,9 @@ int game_main(void){
   unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
   if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(CUE_TIMEUP);cue(CUE_GAMEOVER);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(CUE_WARNING);}
   int k,a,b,c;
-  while(next_event(&k,&a,&b,&c)){
+  /* Keep timer/audio polling responsive and stop consuming queued input
+   * after firmware asks us to exit. */
+  for(unsigned events=0;events<64&&!quit_asked()&&next_event(&k,&a,&b,&c);events++){
    if(k=='v'){dirty=1;continue;}
    if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
    MenuEntry entries[MENU_MAX_ROWS];int count=(int)menu_entries(entries,page,state.active,hints);
@@ -471,6 +473,7 @@ int game_main(void){
     if(s.action&&!s.over&&before_drain>2000&&s.bonus<=2000)cue(CUE_WARNING);
     if(s.level>level&&!s.over){cue(CUE_EXCELLENT);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){compose(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[24];snprintf(lev,sizeof lev,"Level %u",s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over){cue(s.action?CUE_TIMEUP:CUE_NO_MOVES);cue(CUE_GAMEOVER);}last=now_us();armed=0;}else{selected=cursor;armed=1;cue(CUE_SELECT);}dirty=1;}
   }
+  if(quit_asked())break;
   if(!help){
    if(menu){if(dirty){visual_tick++;menu_draw(item,hints,page,state.active);dirty=0;}redraw.valid=0;}
    else if(s.over||lesson.stage==TUTORIAL_DONE){

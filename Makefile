@@ -66,3 +66,8 @@ board-preview: build/menu_font.h
 
 build/menu_font.h: tools/menu_font.py
 	python3 tools/menu_font.py $@
+
+.PHONY: session-driver
+session-driver: build/menu_font.h
+	mkdir -p build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc tools/session-driver.c $(filter-out src/q2.c src/sound.c,$(APP_SRC)) -lm -o build/session-driver

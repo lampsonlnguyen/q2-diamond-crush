@@ -8,6 +8,7 @@
 #include "original.h"
 #include "board_input.h"
 #include "board_layout.h"
+#include "anim_clock.h"
 #include "tutorial.h"
 #include "gem_atlas.h"
 #include "hud.h"
@@ -173,7 +174,7 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  if(s->over)meter_shown=s->bonus;
  hud_frame(fb,meter_shown,s->action&&s->bonus<2000);
  if(original_ready()){original_number(fb,HUD_CENTER,48,g->score,150);original_number(fb,HUD_CENTER,81,s->level,112);}
- else {menu_text(fb,label,53,50,0xffffff);snprintf(label,sizeof label,"%u",s->level);menu_text(fb,label,53,82,0xffffff);}
+ else {menu_text(fb,label,HUD_CENTER,50,0xffffff);snprintf(label,sizeof label,"%u",s->level);menu_text(fb,label,HUD_CENTER,82,0xffffff);}
  if(phase<0&&!s->over&&((lesson.stage==TUTORIAL_GUIDED)||(hints&&s->idle_ms>=HINT_MS&&!armed&&lesson.stage==TUTORIAL_OFF))){unsigned a,b;if(game_hint(g,&a,&b)){
  int x=BX+(int)(a%8)*CELL+CELL/2,y=BY+(int)(a/8)*CELL+CELL/2;
  int u=BX+(int)(b%8)*CELL+CELL/2,v=BY+(int)(b/8)*CELL+CELL/2;
@@ -229,9 +230,24 @@ static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t o
  phase=kind;swap_a=a;swap_b=b;clear_mask=mask;fall_offset=offset;
  unsigned frame_us=16000;
  if(kind==ANIM_FALL){unsigned deepest=0;for(unsigned i=0;i<64;i++)if((unsigned)offset[i]>deepest)deepest=(unsigned)offset[i];frame_us=10000+deepest*1800;}
- for(progress=0;progress<=FRAMES&&!quit_asked();progress++){
-  if(kind==ANIM_FALL&&progress==FRAMES-1)cue(CUE_LAND);
-  uint64_t start=now_us();render(&preview,64,0,64,0);uint64_t elapsed=now_us()-start;if(elapsed<frame_us)sleep_us((unsigned)(frame_us-elapsed));
+ /* Preserve the existing nominal duration on a slow framebuffer.
+  * Intermediate frames may be skipped; both endpoints still render. */
+ uint64_t started=now_us();
+ int landed=0;progress=0;
+ while(!quit_asked()){
+  if(kind==ANIM_FALL&&progress>=FRAMES-1&&!landed){cue(CUE_LAND);landed=1;}
+  render(&preview,64,0,64,0);
+  unsigned wait=anim_wait_until(now_us()-started,frame_us,(unsigned)progress+1);
+  if(wait&&!quit_asked())sleep_us(wait);
+  if(progress==FRAMES)break;
+  unsigned next=anim_frame_at(now_us()-started,frame_us,FRAMES);
+  /* Sleep may wake early; avoid duplicating a frame or busy-spinning. */
+  while(next<=(unsigned)progress&&!quit_asked()){
+   wait=anim_wait_until(now_us()-started,frame_us,(unsigned)progress+1);
+   if(wait)sleep_us(wait);
+   next=anim_frame_at(now_us()-started,frame_us,FRAMES);
+  }
+  progress=(int)next;
  }
  phase=-1;clear_mask=0;fall_offset=0;
 }
@@ -425,7 +441,7 @@ int game_main(void){
 
 #ifdef DC_HOST_PREVIEW
 /* Host-only capture of the actual gameplay renderer. Never changes saves. */
-int board_preview(unsigned seed,int action){
+int board_preview(unsigned seed,int action,int capture_move){
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return 0;
  int ok=load_scene(z,1);
  unsigned n=0;uint8_t *p=zip_read(z,"bejeweled_game2.ro",&n);
@@ -434,6 +450,12 @@ int board_preview(unsigned seed,int action){
  if(!ok){original_unload();return 0;}
  gem_init();Session session;
  if(!session_start(&session,action,seed)){original_unload();return 0;}
- meter_reset();render(&session,0,0,64,0);original_unload();return 1;
+ meter_reset();render(&session,0,0,64,0);
+ if(capture_move){
+  unsigned a,b;Move m;
+  if(!game_hint(&session.game,&a,&b)||session_swap_frames(&session,a,b,&m,animate,&session)!=1){original_unload();return 0;}
+  render(&session,b,0,64,0);
+ }
+ original_unload();return 1;
 }
 #endif

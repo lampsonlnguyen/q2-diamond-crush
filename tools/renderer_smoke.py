@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Run the real host board renderer against tiny synthetic RO fixtures.
+No copyrighted resources or screenshots are included in CI.
+"""
+import pathlib, struct, subprocess, tempfile, zipfile
+def archive(entries):
+    head=bytearray(78)
+    head[60:68]=b'RESOpRES'
+    struct.pack_into('>H',head,76,len(entries))
+    pos=78+10*len(entries)
+    data=bytearray()
+    for kind,id_,raw in entries:
+        head.extend(struct.pack('>4sHI',kind,id_,pos))
+        data.extend(raw);pos+=len(raw)
+    return head+data
+def plane(w,h):
+    data=bytearray(532+w*h)
+    struct.pack_into('>H',data,0,20)
+    struct.pack_into('>HH',data,10,w,h)
+    struct.pack_into('>H',data,16,8)
+    struct.pack_into('<HH',data,20,0x145b,0x4d6a)
+    for y in range(h):
+        for x in range(w):
+            data[532+y*w+x]=(x//30+y//30)%2
+    return data
+def bank(first,count):
+    data=bytearray(528+12*count)
+    struct.pack_into('>H',data,0,16)
+    struct.pack_into('>HH',data,10,count,0x1000)
+    for i in range(count):
+        struct.pack_into('>6H',data,528+12*i,first+i,1,1,256,2,2)
+        data.extend(b'\x00\x01\xff\xff')
+    return data
+def main():
+    exe=pathlib.Path('build/board-preview').resolve()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=pathlib.Path(tmp)
+        with zipfile.ZipFile(root/'Bejeweled 1.0.ipg','w',compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr('bejeweled_game1.ro',archive([(b'aPLN',1,plane(320,240))]))
+            z.writestr('bejeweled_game2.ro',archive([(b'aPLN',1,plane(240,240)),(b'aBST',1,bank(162,6)),(b'aBST',12,bank(169,10))]))
+        out=root/'board.ppm'
+        subprocess.run([str(exe),str(root),str(out),'42','0','--move'],check=True,timeout=30)
+        frames=sorted(root.glob('board.ppm.*.ppm'))
+        assert 30<=len(frames)<=4096, len(frames)
+        header=b'P6\n375 320\n255\n'
+        for frame in frames:
+            raw=frame.read_bytes()
+            assert raw.startswith(header) and len(raw)==len(header)+375*320*3
+        assert frames[0].read_bytes()!=frames[-1].read_bytes()
+        assert out.read_bytes()==frames[-1].read_bytes()
+        assert not (root/'diamond-save.dat').exists()
+        print(f'Actual renderer smoke test: {len(frames)} frames, valid PPM and changed board, no save writes')
+if __name__=='__main__': main()

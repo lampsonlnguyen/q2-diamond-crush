@@ -3,21 +3,31 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <stdarg.h>
-int board_preview(unsigned seed,int action);
+#include <string.h>
+int board_preview(unsigned seed,int action,int capture_move);
 static const char *output;
-static int status=1;
-uint64_t now_us(void){return 1000000;}
-void sleep_us(unsigned us){(void)us;}
+static int status=1,failed,capture_move;
+static unsigned frames;
+static uint64_t clock_us=1000000;
+uint64_t now_us(void){return clock_us;}
+void sleep_us(unsigned us){clock_us+=us;}
 int quit_asked(void){return 0;}
 int next_event(int *k,int *a,int *b,int *c){(void)k;(void)a;(void)b;(void)c;return 0;}
 const char *app_dir(void){return ".";}
 void logf_(const char *fmt,...){va_list a;va_start(a,fmt);vfprintf(stderr,fmt,a);va_end(a);fputc('\n',stderr);}
 void message(const char *a,const char *b){fprintf(stderr,"%s: %s\n",a,b);}
-void present(const uint32_t *frame){
- FILE *f=fopen(output,"wb");if(!f)return;
+static int write_frame(const uint32_t *frame,const char *path){
+ FILE *f=fopen(path,"wb");if(!f)return 1;
  fprintf(f,"P6\n%d %d\n255\n",VIEW_W,VIEW_H);
  for(unsigned i=0;i<VIEW_W*VIEW_H;i++){fputc(frame[i]>>16&255,f);fputc(frame[i]>>8&255,f);fputc(frame[i]&255,f);}
- status=fclose(f)!=0;
+ return fclose(f)!=0;
+}
+void present(const uint32_t *frame){
+ if(capture_move){char path[4096];int n=snprintf(path,sizeof path,"%s.%04u.ppm",output,frames++);
+  if(n<0||n>=(int)sizeof path||frames>4096||write_frame(frame,path))failed=1;
+ }
+ status=write_frame(frame,output);
+ if(status)failed=1;
 }
 int snd_on(void){return 0;}
 int snd_play(const Sound *s,int v,int p,int l){(void)s;(void)v;(void)p;(void)l;return -1;}
@@ -28,8 +38,9 @@ int snd_music_file(const char *path,int vol,unsigned rate,unsigned channels){(vo
 void snd_set(int c,int v,int p){(void)c;(void)v;(void)p;}
 int snd_active(int c){(void)c;return 0;}
 int main(int argc,char **argv){
- if(argc!=5||argv[2][0]!='/'||chdir(argv[1])){
-  fprintf(stderr,"Usage: %s CARD_DIR /absolute/output.ppm SEED ACTION_0_OR_1\n",argv[0]);return 1;
+ if((argc!=5&&argc!=6)||(argc==6&&strcmp(argv[5],"--move"))||argv[2][0]!='/'||chdir(argv[1])){
+  fprintf(stderr,"Usage: %s CARD_DIR /absolute/output.ppm SEED ACTION_0_OR_1 [--move]\n",argv[0]);return 1;
  }
- output=argv[2];return board_preview((unsigned)strtoul(argv[3],0,10),atoi(argv[4]))?status:1;
+ output=argv[2];capture_move=argc==6;
+ return board_preview((unsigned)strtoul(argv[3],0,10),atoi(argv[4]),capture_move)?(status||failed):1;
 }

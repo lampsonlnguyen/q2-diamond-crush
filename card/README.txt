@@ -13,3 +13,5 @@ A missing/invalid gem atlas or original sprite bank now shows an actionable erro
 Optional alternative: gems-cc0.dct (Bondoki CC0) works when no valid local gems.dct is present. Local original-derived gems take priority. Keep the provenance JSON with the alternative atlas. Original IPG still required.
 
 Save recovery: keep diamond-save.dat and diamond-save.dat.bak during updates. The previous validated checkpoint is used only if the main save is missing or damaged. Action mode also saves every 10 seconds. Sudden power loss can still lose the last checkpoint; normal Return-hold exit is preferable.
+
+For a complete private installation ZIP use tools/assemble_private.py from the repository. Do not redistribute the private bundle: it contains your own original resources. Merge into SD root and keep your saved game files.

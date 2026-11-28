@@ -36,13 +36,17 @@ static uint64_t meter_clock;
 static void meter_reset(void){meter_clock=0;}
 
 /* Validate both source planes before updating the visible scene. */
-static int load_scene(Zip *z,unsigned id){
- unsigned an=0,bn=0,aw,ah,bw,bh;Resource ar,br;uint32_t ap[256],bp[256];const uint8_t *ax,*bx;
- uint8_t *a=zip_read(z,"bejeweled_game1.ro",&an),*b=zip_read(z,"bejeweled_game2.ro",&bn);
+static int load_scene_with_secondary(Zip *z,unsigned id,const uint8_t *b,unsigned bn){
+ unsigned an=0,aw,ah,bw,bh;Resource ar,br;uint32_t ap[256],bp[256];const uint8_t *ax,*bx;
+ uint8_t *a=zip_read(z,"bejeweled_game1.ro",&an);
  int ok=ro_get(a,an,"aPLN",id,&ar)&&ro_plane_bejeweled(ar,&aw,&ah,ap,&ax)&&aw==320&&ah==240
  &&ro_get(b,bn,"aPLN",1,&br)&&ro_plane_bejeweled(br,&bw,&bh,bp,&bx)&&bw==240&&bh==240;
  if(ok)board_scene_render(backdrop,ax,ap,bx,bp);
- free(a);free(b);return ok;
+ free(a);return ok;
+}
+static int load_scene(Zip *z,unsigned id){
+ unsigned n=0;uint8_t *b=zip_read(z,"bejeweled_game2.ro",&n);
+ int ok=load_scene_with_secondary(z,id,b,n);free(b);return ok;
 }
 static void scene_load(unsigned level){
  unsigned id=1+(level-1)%6;if(id==scene)return;
@@ -327,10 +331,10 @@ int game_main(void){
  Zip *z=zip_open("Bejeweled 1.0.ipg");
  if(!z)return asset_notice("Place Bejeweled 1.0.ipg beside q2app. Return to exit.");
  logf_("IPG directory: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
- int ok=load_scene(z,1);
+ unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
+ int ok=load_scene_with_secondary(z,1,resource_data,resource_size);
  logf_("Board planes: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
- unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
  int sprites_ok=original_load(resource_data,resource_size);
  if(!sprites_ok)logf_("Original numeral and message graphics unavailable");
  free(resource_data);
@@ -445,8 +449,8 @@ int game_main(void){
 /* Host-only capture of the actual gameplay renderer. Never changes saves. */
 int board_preview(unsigned seed,int action,int capture_move){
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return 0;
- int ok=load_scene(z,1);
  unsigned n=0;uint8_t *p=zip_read(z,"bejeweled_game2.ro",&n);
+ int ok=load_scene_with_secondary(z,1,p,n);
  int sprites_ok=original_load(p,n);
  free(p);zip_close(z);
  if(!ok||!sprites_ok||!gem_init()){original_unload();return 0;}

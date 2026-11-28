@@ -31,10 +31,11 @@ static void oval(uint32_t *dst,int cx,int cy,int rx,int ry,uint32_t top,uint32_t
   dot(dst,cx+x,cy+y,c,245);
  }
 }
-void hud_frame(uint32_t *dst,unsigned bonus,int warning){
+unsigned hud_meter_height(unsigned bonus){
  if(bonus>BONUS_MAX)bonus=BONUS_MAX;
- oval(dst,HUD_CENTER,91,18,16,0x485794,0x17264f);
- oval(dst,HUD_CENTER,59,43,19,0x7473cf,0x23105a);
+ return bonus*137u/BONUS_MAX;
+}
+void hud_meter_draw(uint32_t *dst,unsigned bonus,int warning){
  /* Rounded metallic casing and dark recessed glass. */
  for(int y=121;y<=278;y++)for(int x=HUD_CENTER-11;x<=HUD_CENTER+11;x++){
   int dx=x-HUD_CENTER,dy=y<132?y-132:y>267?y-267:0;
@@ -42,7 +43,7 @@ void hud_frame(uint32_t *dst,unsigned bonus,int warning){
   uint32_t c=d>81?(dx<0?0x97b6da:0x354664):d>49?0x566f9b:0x15213d;
   dot(dst,x,y,c,245);
  }
- unsigned h=bonus*137u/BONUS_MAX;
+ unsigned h=hud_meter_height(bonus);
  for(unsigned j=0;j<h;j++)for(int x=HUD_CENTER-6;x<=HUD_CENTER+6;x++){
   int y=269-(int)j,dx=x-HUD_CENTER,dy=y>264?y-264:0;
   if(dx*dx+dy*dy>49)continue;
@@ -51,4 +52,9 @@ void hud_frame(uint32_t *dst,unsigned bonus,int warning){
   if(j+2>=h)c=mix(c,0xffffff,1,2);
   dot(dst,x,y,c,255);
  }
+}
+void hud_frame(uint32_t *dst,unsigned bonus,int warning){
+ oval(dst,HUD_CENTER,91,18,16,0x485794,0x17264f);
+ oval(dst,HUD_CENTER,59,43,19,0x7473cf,0x23105a);
+ hud_meter_draw(dst,bonus,warning);
 }

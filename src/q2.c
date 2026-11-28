@@ -79,7 +79,10 @@ static struct {
     unsigned var[40], fix[17]; /* fb_var_screeninfo, fb_fix_screeninfo */
     unsigned char *mem;
     unsigned line;     /* bytes a panel row */
-    unsigned y0, back; /* demo's page when we started, the page we draw next */
+    unsigned y0; /* demo's page when we started */
+    PanelPages pages;
+    unsigned long full_updates,partial_updates,pan_failures;
+    uint64_t pixels_written;
     int open;
 } fbd = { .fd = -1 };
 
@@ -90,29 +93,48 @@ static int fb_open(void) {
     fbd.line = fbd.fix[11];
     /* the Q2's panel, or nothing: xres, yres, yres_virtual, bpp, red's offset */
     if (fbd.var[0] != FB_W || fbd.var[1] != FB_H || fbd.var[3] < 2 * FB_H || fbd.var[6] != 32 ||
-        fbd.var[8] != 16 || fbd.line < FB_W * 4 || fbd.line % 4 || 2 * FB_H * fbd.line > fbd.fix[5])
+        fbd.var[8] != 16 || fbd.var[4] != 0 || (fbd.var[5] != 0 && fbd.var[5] != FB_H) ||
+        fbd.line < FB_W * 4 || fbd.line % 4 || fbd.line > fbd.fix[5] / (2 * FB_H))
         return 0;
     fbd.mem = mmap(0, fbd.fix[5], PROT_READ | PROT_WRITE, MAP_SHARED, fbd.fd, 0);
     if (fbd.mem == MAP_FAILED) return 0;
     fbd.y0 = fbd.var[5];
-    fbd.back = fbd.y0 ? 0 : FB_H;
+    panel_pages_reset(&fbd.pages,fbd.y0/FB_H);
     fbd.open = 1;
     return 1;
 }
 
 /* view (X, Y) is panel row X, column 319 - Y: each panel row is one view column, written in order */
-void present(const uint32_t *frame) {
+void present_region(const uint32_t *frame,unsigned x0,unsigned y0,unsigned x1,unsigned y1) {
     if (!fbd.open) return;
-    unsigned char *page = fbd.mem + fbd.back * fbd.line;
-    panel_rotate((uint32_t *)page,fbd.line/4,frame);
-    fbd.var[5] = fbd.back;
-    ioctl(fbd.fd, FBIOPAN_DISPLAY, fbd.var);
-    fbd.back = fbd.back ? 0 : FB_H;
+    PanelRect changed={x0,y0,x1,y1};
+    if(panel_rect_empty(changed)||x1>VIEW_W||y1>VIEW_H)return;
+    PanelRect damage=panel_pages_prepare(&fbd.pages,changed);
+    unsigned back=(fbd.pages.front^1)*FB_H;
+    unsigned char *page=fbd.mem+back*fbd.line;
+    panel_rotate_region((uint32_t *)page,fbd.line/4,frame,damage);
+    unsigned pixels=(damage.x1-damage.x0)*(damage.y1-damage.y0);
+    fbd.pixels_written+=pixels;
+    if(pixels==VIEW_W*VIEW_H)fbd.full_updates++;else fbd.partial_updates++;
+    fbd.var[5]=back;
+    if(!ioctl(fbd.fd,FBIOPAN_DISPLAY,fbd.var)){
+        panel_pages_commit(&fbd.pages);
+    }else{
+        fbd.pan_failures++;
+        logf_("Framebuffer pan failed (errno %d); invalidating both page caches",errno);
+        if(ioctl(fbd.fd,FBIOGET_VSCREENINFO,fbd.var)||fbd.var[4]!=0||
+           (fbd.var[5]!=0&&fbd.var[5]!=FB_H)){
+            quit_flag=1;return;
+        }
+        panel_pages_reset(&fbd.pages,fbd.var[5]/FB_H);
+    }
 }
+void present(const uint32_t *frame){present_region(frame,0,0,VIEW_W,VIEW_H);}
 
 static void fb_close(void) {
     if (!fbd.open) return;
     if (fbd.var[5] != fbd.y0) fbd.var[5] = fbd.y0, ioctl(fbd.fd, FBIOPAN_DISPLAY, fbd.var);
+    logf_("Framebuffer: full %lu partial %lu failed pans %lu, %llu pixels written",fbd.full_updates,fbd.partial_updates,fbd.pan_failures,(unsigned long long)fbd.pixels_written);
     munmap(fbd.mem, fbd.fix[5]);
     close(fbd.fd); fbd.fd = -1;
     fbd.open = 0; /* demo repaints the whole screen once we have gone */

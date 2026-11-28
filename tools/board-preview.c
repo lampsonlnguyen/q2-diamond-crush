@@ -29,6 +29,7 @@ void present(const uint32_t *frame){
  status=write_frame(frame,output);
  if(status)failed=1;
 }
+void present_region(const uint32_t *frame,unsigned x0,unsigned y0,unsigned x1,unsigned y1){(void)x0;(void)y0;(void)x1;(void)y1;present(frame);}
 int platform_volume(void){return -1;}
 int platform_volume_request(unsigned level){(void)level;return 0;}
 int platform_dim(void){return 0;}

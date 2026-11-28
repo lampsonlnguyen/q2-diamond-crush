@@ -13,6 +13,7 @@
 #include "gem_atlas.h"
 #include "gem_render.h"
 #include "hud.h"
+#include "idle_redraw.h"
 #include "cues.h"
 static Tutorial lesson;
 #include <stdio.h>
@@ -35,6 +36,12 @@ static uint64_t gain_points, gain_until;
 static unsigned meter_shown;
 static uint64_t meter_clock;
 static void meter_reset(void){meter_clock=0;}
+static void meter_update(const Session *s,uint64_t now){
+ if(!meter_clock)meter_shown=s->bonus;
+ else {uint64_t ms=(now-meter_clock)/1000;if(!ms&&!s->over)return;meter_shown=hud_meter_step(meter_shown,s->bonus,ms>1000?1000:(unsigned)ms);}
+ meter_clock=now;
+ if(s->over)meter_shown=s->bonus;
+}
 
 /* Validate both source planes before updating the visible scene. */
 static int load_scene_with_secondary(Zip *z,unsigned id,const uint8_t *b,unsigned bn){
@@ -126,11 +133,7 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  }
  clip_reset();
  char label[40];snprintf(label,sizeof label,"%llu",(unsigned long long)g->score);
- uint64_t hud_now=now_us();
- if(!meter_clock)meter_shown=s->bonus;
- else {uint64_t ms=(hud_now-meter_clock)/1000;meter_shown=hud_meter_step(meter_shown,s->bonus,ms>1000?1000:(unsigned)ms);}
- meter_clock=hud_now;
- if(s->over)meter_shown=s->bonus;
+ meter_update(s,now_us());
  hud_frame(fb,meter_shown,s->action&&s->bonus<2000);
  if(original_ready()){original_number(fb,HUD_CENTER,48,g->score,150);original_number(fb,HUD_CENTER,81,s->level,112);}
  else {menu_text(fb,label,HUD_CENTER,50,0xffffff);snprintf(label,sizeof label,"%u",s->level);menu_text(fb,label,HUD_CENTER,82,0xffffff);}
@@ -155,7 +158,8 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
   else {snprintf(label,sizeof label,"+%u",cascade_points);menu_text(fb,label,x,y,0xffdd88);}
   if(chain>1||cascade_size>=4){if(original_ready())original_message(fb,220,10,167,160);else menu_text(fb,"Excellent!",220,10,0xffdd88);}
  }
- if(phase<0&&gain_until>now_us()){int y=25-(int)((gain_until-now_us())/100000);if(original_ready())original_number(fb,220,y,gain_points,135);else {snprintf(label,sizeof label,"+%llu",(unsigned long long)gain_points);menu_text(fb,label,220,y,0xffdd88);}}
+ uint64_t overlay_now=now_us();
+ if(phase<0&&gain_until>overlay_now){int y=25-(int)((gain_until-overlay_now)/100000);if(original_ready())original_number(fb,220,y,gain_points,135);else {snprintf(label,sizeof label,"+%llu",(unsigned long long)gain_points);menu_text(fb,label,220,y,0xffdd88);}}
  if(s->over&&lesson.stage==TUTORIAL_OFF){
   rect(100,86,240,146,0x09152b,235);rect_frame(100,86,240,146,0xa6c7ff,220);
   if(original_ready()){original_message(fb,220,94,s->action?163:162,190);original_message(fb,220,126,164,190);}
@@ -179,6 +183,14 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
 }
 static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
  compose(s,cursor,armed,selected,hints);present(fb);
+}
+static void render_meter(const Session *s){
+ for(int y=HUD_METER_Y0;y<HUD_METER_Y1;y++){
+  unsigned at=(unsigned)y*VIEW_W+HUD_METER_X0;
+  memcpy(fb+at,backdrop+at,(HUD_METER_X1-HUD_METER_X0)*sizeof *fb);
+ }
+ hud_meter_draw(fb,meter_shown,s->action&&s->bonus<2000);
+ present_region(fb,HUD_METER_X0,HUD_METER_Y0,HUD_METER_X1,HUD_METER_Y1);
 }
 static void animate(const Game *g,int kind,const uint8_t mask[64],const int8_t offset[64],unsigned a,unsigned b,void *ctx){
  if(kind==ANIM_SWAP||kind==ANIM_REJECT){chain=0;cue(CUE_SWAP);}else if(kind==ANIM_CLEAR)chain++;
@@ -337,7 +349,7 @@ int game_main(void){
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
  Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN;
- uint64_t last=now_us(),last_draw=0;
+ uint64_t last=now_us();IdleRedraw redraw={0};
  while(!quit_asked()){
   uint64_t now=now_us();
   int route_now=platform_audio_poll();
@@ -350,15 +362,17 @@ int game_main(void){
   }
   if(music_ready&&audio_state==AUDIO_GAME){music_ready=music_tick(music);if(!music_ready)dirty=1;}
   unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
-  if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(CUE_TIMEUP);cue(CUE_GAMEOVER);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(CUE_WARNING);if(!s.over&&now-last_draw>= (meter_shown!=s.bonus||gain_until>now?33000u:s.action?100000u:180000u))dirty=1;}
+  if(!menu&&!help&&lesson.stage!=TUTORIAL_DONE){int was=s.over;unsigned bonus=s.bonus,idle=s.idle_ms;session_tick(&s,ms);if(idle<HINT_MS&&s.idle_ms>=HINT_MS)dirty=1;if(!was&&s.over){cue(CUE_TIMEUP);cue(CUE_GAMEOVER);checkpoint(&state,&s,hints);dirty=1;}else if(s.action&&bonus>2000&&s.bonus<=2000)cue(CUE_WARNING);}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
    if(k=='v'){dirty=1;continue;}
    if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
    MenuEntry entries[8];int count=(int)menu_entries(entries,page,state.active,hints);
    if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
+    unsigned old_cursor=cursor;int old_item=item;
     while(travel>=5){if(menu)item=(item+1)%count;else cursor=(cursor+1)%64;travel-=5;}
-    while(travel<=-5){if(menu)item=(item+count-1)%count;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
+    while(travel<=-5){if(menu)item=(item+count-1)%count;else cursor=(cursor+63)%64;travel+=5;}
+    if(cursor!=old_cursor||item!=old_item)dirty=1;}
    int choose=k=='k'&&a&&b==K_CENTRE;
    if(menu&&k=='t'&&a=='u'&&c>=MENU_TOP&&c<MENU_TOP+count*MENU_STEP&&b>=MENU_LEFT&&b<MENU_LEFT+MENU_WIDTH&&(c-MENU_TOP)%MENU_STEP<23){item=(c-MENU_TOP)/MENU_STEP;choose=1;}
    if(menu){
@@ -389,7 +403,8 @@ int game_main(void){
      else if(act==ACT_BACK){page=parent;item=0;}
      else if(act==ACT_CLASSIC||act==ACT_ACTION){if(!session_start(&s,act==ACT_ACTION,(uint32_t)now))return 1;scene_load(1);meter_reset();cursor=0;armed=0;gain_until=0;cue(CUE_GAMESTART);menu=0;pause=0;page=MENU_MAIN;checkpoint(&state,&s,hints);start_effect(&s,cursor);last=now_us();}
     }
-    dirty=1;continue;
+    if(choose||(k=='k'&&a&&(b==K_PREV||b==K_NEXT)))dirty=1;
+    continue;
    }
    if(lesson.stage!=TUTORIAL_OFF&&((k=='k'&&a&&b==K_RETURN)||lesson.stage==TUTORIAL_DONE||s.over)){
     if((k=='k'&&a&&b==K_RETURN)||choose||(k=='t'&&a=='u'&&(lesson.stage==TUTORIAL_DONE||s.over))){
@@ -423,7 +438,23 @@ int game_main(void){
    if(choose){if(armed&&!((selected/8==cursor/8&&(selected+1==cursor||cursor+1==selected))||selected+8==cursor||cursor+8==selected)){selected=cursor;choose=0;cue(CUE_SELECT);dirty=1;}}
    if(choose){if(armed){unsigned level=s.level;uint64_t before=s.game.score;int moved=session_swap_frames(&s,selected,cursor,0,animate,&s);tutorial_record(&lesson,moved);if(moved==1){gain_points=s.game.score-before;gain_until=now_us()+900000;checkpoint(&state,&s,hints);}else if(moved==0)cue(CUE_BAD);if(s.level>level){cue(CUE_EXCELLENT);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){compose(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[24];snprintf(lev,sizeof lev,"Level %u",s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over){cue(s.action?CUE_TIMEUP:CUE_NO_MOVES);cue(CUE_GAMEOVER);}last=now_us();armed=0;}else{selected=cursor;armed=1;cue(CUE_SELECT);}dirty=1;}
   }
-  if(dirty&&!help){visual_tick++;if(menu)menu_draw(item,hints,page,state.active);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now_us();}
+  if(!help){
+   if(menu){if(dirty){visual_tick++;menu_draw(item,hints,page,state.active);dirty=0;}redraw.valid=0;}
+   else if(s.over||lesson.stage==TUTORIAL_DONE){
+    if(dirty){visual_tick++;render(&s,cursor,armed,selected,hints);dirty=0;}redraw.valid=0;
+   }else{
+    uint64_t draw_now=now_us();meter_update(&s,draw_now);
+    unsigned height=hud_meter_height(meter_shown);
+    int warning=s.action&&s.bonus<2000,gain=gain_until>draw_now;
+    int update=idle_redraw_due(&redraw,draw_now,s.action,height,warning,gain,dirty);
+    if(update==REDRAW_FULL){
+     visual_tick++;render(&s,cursor,armed,selected,hints);dirty=0;
+     idle_redraw_record(&redraw,draw_now,hud_meter_height(meter_shown),warning,gain,1);
+    }else if(update==REDRAW_METER){
+     render_meter(&s);idle_redraw_record(&redraw,draw_now,height,warning,gain,0);
+    }
+   }
+  }else redraw.valid=0;
   sleep_us(menu||help||s.over?30000:15000);
  }
  tutorial_end(&lesson,&s);

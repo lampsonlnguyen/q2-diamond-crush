@@ -54,3 +54,6 @@ The IPG loader now checks central directory bounds, local headers, compression m
 
 ## Animation rendering optimization
 Gem textures are scaled once to the native 33-pixel draw size, transparent row margins are skipped, clipping is computed per sprite, and alpha blending uses exact integer arithmetic. Fade/shrink effects precompute source columns. The renderer retains original pixel sampling and nominal animation timing; original-derived gems remain first choice. Host tests compare 4,000 mixed clipped/faded draws pixel for pixel against the prior algorithm and benchmark 200 boards. The 30,954-byte cache is a small intentional RAM tradeoff; no measured physical-Q2 speedup is claimed. See [renderer optimization](docs/renderer-performance.md).
+
+## Idle redraw and panel damage tracking
+The Action timer uses a meter-only update when the visible bar height or warning color changes; full sparkle/hint frames use 100ms Action / 180ms Classic idle cadence, and score gain retains 33ms cadence. The Q2 backend tracks changes for both framebuffer pages and redraws the union needed by the hidden page, without another full-screen cache. Exit logs record full/partial update counts and pixels written for hardware measurements. See [idle rendering](docs/idle-rendering.md).

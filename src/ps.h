@@ -29,6 +29,8 @@
 uint64_t now_us(void);
 void sleep_us(unsigned us);
 void present(const uint32_t *frame);      /* a VIEW_W x VIEW_H XRGB frame onto the panel */
+/* The caller guarantees pixels outside this half-open rect have not changed. */
+void present_region(const uint32_t *frame,unsigned x0,unsigned y0,unsigned x1,unsigned y1);
 int quit_asked(void);
 int next_event(int *kind, int *a, int *b, int *c); /* 'k' (a 1 down/0 up, b code), 't' (a 'd'/'m'/'u', b x, c y), 'w' (a travel) */
 void logf_(const char *fmt, ...) __attribute__((format(printf, 1, 2)));

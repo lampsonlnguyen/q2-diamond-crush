@@ -1,0 +1,36 @@
+#include "mode.h"
+#include <string.h>
+int session_start(Session *s,int action,uint32_t seed){
+ memset(s,0,sizeof *s);s->action=!!action;s->level=1;s->bonus=action?BONUS_MAX:0;
+ return game_init(&s->game,seed);
+}
+void session_tick(Session *s,unsigned ms){
+ if(s->over)return;
+ s->idle_ms=ms>HINT_MS-s->idle_ms?HINT_MS:s->idle_ms+ms;
+ if(s->action){
+  uint64_t drain=(uint64_t)ms*(s->level<20?s->level+4:24)/10;
+  if(drain>=s->bonus){s->bonus=0;s->over=1;}else s->bonus-=(unsigned)drain;
+ }
+}
+int session_swap(Session *s,unsigned a,unsigned b,Move *out){
+ if(s->over)return 0;
+ Move m;int rc=game_swap(&s->game,a,b,&m);
+ s->idle_ms=0;if(rc!=1)return rc;
+ s->game.score+=m.points*(s->level-1);
+ unsigned gain=m.removed*220;
+ if(s->action){
+  if(gain>=BONUS_MAX-s->bonus){s->bonus=BONUS_MAX;if(s->level<100)s->level++;}
+  else s->bonus+=gain;
+ }else{
+  s->bonus+=gain;
+  while(s->bonus>=BONUS_MAX){s->bonus-=BONUS_MAX;if(s->level<100)s->level++;}
+ }
+ if(!game_hint(&s->game,0,0)){
+  if(!s->action)s->over=1;
+  else {uint64_t score=s->game.score;uint32_t seed=s->game.rng;
+   if(!game_init(&s->game,seed))s->over=1;
+   s->game.score=score;}
+ }
+ if(out)*out=m;
+ return 1;
+}

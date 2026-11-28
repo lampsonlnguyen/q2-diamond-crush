@@ -1,7 +1,7 @@
 /* Native board preview using the player's original RO backgrounds. Gems are temporary drawings. */
 #include "ps.h"
 #include "ro.h"
-#include "game.h"
+#include "mode.h"
 #include <stdio.h>
 #include <stdlib.h>
 #define BX 100
@@ -17,7 +17,8 @@ static int load_plane(Zip *z,const char *name,unsigned id,int x,int y,int w,int 
  backdrop[(y+j)*VIEW_W+x+i]=pal[px[(unsigned)j*ph/h*pw+(unsigned)i*pw/w]];
  free(data);return ok;
 }
-static void render(const Game *g,unsigned cursor,int armed){
+static void render(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
+ const Game *g=&s->game;
  static const uint32_t colors[]={0,0xe13c34,0x49ca58,0x3086e8,0xf3d34a,0xb15ae1,0xef9239,0xe7eff8};
  for(unsigned i=0;i<VIEW_W*VIEW_H;i++)fb[i]=backdrop[i];
  for(unsigned i=0;i<64;i++){
@@ -28,12 +29,26 @@ static void render(const Game *g,unsigned cursor,int armed){
   else if(v%3==1){tri(x,y-12,x-12,y,x+12,y,c,256);tri(x,y+12,x-12,y,x+12,y,c,256);}
   else rect(x-10,y-10,21,21,c,256);
   line(x-5,y-5,x+2,y-7,0xffffff,180);
+  if(armed&&i==selected)rect_frame(x-14,y-14,28,28,0xffdd44,256);
   if(i==cursor)rect_frame(x-15,y-15,30,30,armed?0xffdd44:0xffffff,256);
  }
- char s[40];snprintf(s,sizeof s,"%llu",(unsigned long long)g->score);
- ui_label("SCORE",52,115,1,0xffffff);ui_label(s,52,130,1,0xffffff);
+ char label[40];snprintf(label,sizeof label,"%llu",(unsigned long long)g->score);
+ ui_label("SCORE",52,115,1,0xffffff);ui_label(label,52,130,1,0xffffff);
  ui_label(armed?"SELECT NEIGHBOR":"CENTRE TO SELECT",220,290,1,0xffffff);
- if(!game_hint(g,0,0))ui_label("NO MOVES - PLAY TO RESTART",187,20,1,0xffffff);
+ snprintf(label,sizeof label,"LEVEL %u",s->level);ui_label(label,52,158,1,0xffffff);
+ rect(40,180,44,8,0x222222,256);rect(40,180,(int)(44u*s->bonus/BONUS_MAX),8,0x55cc77,256);
+ if(hints&&s->idle_ms>=HINT_MS&&!s->over&&!armed){unsigned a,b;if(game_hint(g,&a,&b)){
+ int x=BX+(int)(a%8)*CELL+15,y=BY+(int)(a/8)*CELL+15;
+ int u=BX+(int)(b%8)*CELL+15,v=BY+(int)(b/8)*CELL+15;
+ rect_frame(x-14,y-14,28,28,0x66ffff,256);line(x,y,u,v,0x66ffff,256);
+ }}
+ if(s->over)ui_label("GAME OVER - CENTRE FOR MENU",187,20,1,0xffffff);
+ present(fb);
+}
+static void menu_draw(int item,int hints,int pause){
+ fill(0x111c31);ui_label(pause?"PAUSED":"BEJEWELED",187,45,3,0xffffff);
+ const char *items[]={pause?"RESUME":"START CLASSIC GAME",pause?"MAIN MENU":"START ACTION GAME",hints?"HINTS ON":"HINTS OFF","HELP","EXIT"};
+ for(int i=0;i<5;i++){if(i==item)rect(55,94+i*34,265,28,0x365d83,256);ui_label(items[i],187,101+i*34,2,0xffffff);}
  present(fb);
 }
 int game_main(void){
@@ -42,26 +57,46 @@ int game_main(void){
  int ok=load_plane(z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(z,"bejeweled_game2.ro",1,BX,BY,240,240);
  zip_close(z);
  if(!ok){message("RESOURCE ERROR","Could not decode original board.");while(!quit_asked())sleep_us(50000);return 1;}
- Game g;if(!game_init(&g,(uint32_t)now_us()))return 1;
- unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1;
+ Session s={0};unsigned cursor=0,selected=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=1,help=0;
+ uint64_t last=now_us(),last_draw=0;
  while(!quit_asked()){
+  uint64_t now=now_us();unsigned ms=(unsigned)((now-last)/1000);last+= (uint64_t)ms*1000;
+  if(!menu&&!help){session_tick(&s,ms);if(now-last_draw>=100000)dirty=1;}
   int k,a,b,c;
   while(next_event(&k,&a,&b,&c)){
-   if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;while(travel>=5){cursor=(cursor+1)%64;travel-=5;}while(travel<=-5){cursor=(cursor+63)%64;travel+=5;}dirty=1;}
-   if(k=='t'&&a=='u'&&b>=BX&&b<BX+240&&c>=BY&&c<BY+240){
-    cursor=(unsigned)((c-BY)/CELL*8+(b-BX)/CELL);
-    if(armed){game_swap(&g,selected,cursor,0);armed=0;}else{selected=cursor;armed=1;}dirty=1;
+   if(help){if(k=='k'&&a){help=0;dirty=1;}continue;}
+   if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
+    while(travel>=5){if(menu)item=(item+1)%5;else cursor=(cursor+1)%64;travel-=5;}
+    while(travel<=-5){if(menu)item=(item+4)%5;else cursor=(cursor+63)%64;travel+=5;}dirty=1;}
+   int choose=k=='k'&&a&&b==K_CENTRE;
+   if(menu&&k=='t'&&a=='u'&&c>=94&&c<264&&b>=55&&b<320){item=(c-94)/34;choose=1;}
+   if(menu){
+    if(k=='k'&&a&&b==K_RETURN){if(pause){menu=0;pause=0;dirty=1;}else return 0;}
+    if(k=='k'&&a&&b==K_PREV)item=(item+4)%5;
+    if(k=='k'&&a&&b==K_NEXT)item=(item+1)%5;
+    if(choose){
+     if(item==4)return 0;
+     if(item==2)hints=!hints;
+     if(item==3){help=1;message("HOW TO PLAY","Wheel selects a gem. Centre selects it, then choose a neighboring gem and press centre to swap. Match three or more. Return pauses.");}
+     if(item==0||item==1){
+      if(pause&&item==1){pause=0;item=0;}
+      else {if(!pause){if(!session_start(&s,item==1,(uint32_t)now))return 1;cursor=0;armed=0;}menu=0;pause=0;}
+     }
+    }
+    dirty=1;continue;
    }
+   if(s.over){if(choose||(k=='k'&&a&&b==K_RETURN)){menu=1;pause=0;item=0;dirty=1;}continue;}
+   if(k=='t'&&a=='u'&&b>=BX&&b<BX+240&&c>=BY&&c<BY+240){cursor=(unsigned)((c-BY)/CELL*8+(b-BX)/CELL);choose=1;}
    if(k=='k'&&a){
-    if(b==K_RETURN){if(armed)armed=0;else return 0;}
-    if(b==K_CENTRE){if(armed){game_swap(&g,selected,cursor,0);armed=0;}else{selected=cursor;armed=1;}}
+    if(b==K_RETURN){if(armed)armed=0;else{menu=1;pause=1;item=0;}}
     if(b==K_PREV)cursor=(cursor+63)%64;
     if(b==K_NEXT)cursor=(cursor+1)%64;
-    if(b==K_PLAY&&!game_hint(&g,0,0)){if(!game_init(&g,(uint32_t)now_us()))return 1;armed=0;}
     dirty=1;
    }
+   if(choose){if(armed){session_swap(&s,selected,cursor,0);armed=0;}else{selected=cursor;armed=1;}dirty=1;}
   }
-  if(dirty){render(&g,cursor,armed);dirty=0;}sleep_us(15000);
+  if(dirty&&!help){if(menu)menu_draw(item,hints,pause);else render(&s,cursor,armed,selected,hints);dirty=0;last_draw=now;}
+  sleep_us(15000);
  }
  return 0;
 }

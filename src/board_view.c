@@ -297,7 +297,7 @@ static void splash_finish(void){
  title_unload();title_ready=0;
 }
 enum { MENU_MAIN=0, MENU_PAUSE, MENU_VOLUME, MENU_OPTIONS };
-enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BRIGHTNESS, ACT_MASTER_VOLUME, ACT_BACK };
+enum { ACT_CONTINUE, ACT_CLASSIC, ACT_ACTION, ACT_VOLUME, ACT_OPTIONS, ACT_HELP, ACT_SCORES, ACT_EXIT, ACT_MAIN, ACT_EFFECTS, ACT_MUSIC, ACT_HINTS, ACT_BRIGHTNESS, ACT_MASTER_UP, ACT_MASTER_DOWN, ACT_BACK };
 typedef struct { const char *label; int action; } MenuEntry;
 static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  unsigned n=0;
@@ -306,7 +306,7 @@ static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  snprintf(vol,sizeof vol,"Set Effects Volume: %u%%",effects*100/256);
  snprintf(track,sizeof track,"Game Music: %s",music?"On":"Off");
  int sysvol=platform_volume();
- if(sysvol>=0)snprintf(master,sizeof master,"Volume: %d%%",sysvol);
+ if(sysvol>=0)snprintf(master,sizeof master,"Raise Volume: %d%%",sysvol);
  else snprintf(master,sizeof master,"Volume: System");
  snprintf(bright,sizeof bright,"Brightness: %s",platform_dim()?"Minimum":"System");
  if(page==MENU_MAIN){
@@ -318,7 +318,7 @@ static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
   ADD("Resume Game",ACT_CONTINUE);ADD("Volume",ACT_VOLUME);ADD("Options",ACT_OPTIONS);
   ADD("Main Menu",ACT_MAIN);ADD("Exit",ACT_EXIT);
  }else if(page==MENU_VOLUME){
-  ADD(master,ACT_MASTER_VOLUME);ADD(vol,ACT_EFFECTS);ADD("Back",ACT_BACK);
+  ADD(master,ACT_MASTER_UP);ADD("Lower Volume",ACT_MASTER_DOWN);ADD(vol,ACT_EFFECTS);ADD("Back",ACT_BACK);
  }else{
   ADD(track,ACT_MUSIC);ADD(vol,ACT_EFFECTS);ADD(bright,ACT_BRIGHTNESS);ADD(hints?"Show Hints: On":"Show Hints: Off",ACT_HINTS);ADD("Back",ACT_BACK);
  }
@@ -388,7 +388,7 @@ int game_main(void){
     if(k=='k'&&a&&b==K_NEXT)item=(item+1)%count;
     if(choose&&item>=0&&item<count){
      int act=entries[item].action;
-     if(act==ACT_MASTER_VOLUME){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)(level>=100?0:level+10>100?100:level+10));}
+     if(act==ACT_MASTER_UP||act==ACT_MASTER_DOWN){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)clampi(level+(act==ACT_MASTER_UP?10:-10),0,100));}
      else if(act==ACT_BRIGHTNESS){platform_dim_set(!platform_dim());}
      else if(act==ACT_EFFECTS){effects=effects==0?64:effects==64?128:effects==128?192:effects==192?256:0;cue_volume(effects);cue(CUE_SELECT);checkpoint(&state,&s,hints);}
      else if(act==ACT_MUSIC){music=music?0:64;music_ready=music_volume(music);checkpoint(&state,&s,hints);}

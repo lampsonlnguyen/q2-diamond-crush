@@ -7,6 +7,7 @@
 #include "menu.h"
 #include "original.h"
 #include "board_input.h"
+#include "board_layout.h"
 #include "tutorial.h"
 #include "gem_atlas.h"
 #include "hud.h"
@@ -21,9 +22,9 @@ int music_volume(unsigned volume);
 int music_tick(unsigned volume);
 static unsigned effects=192,music=64;
 static int music_ready;
-#define BX 100
-#define BY 40
-#define CELL 30
+#define BX BOARD_X
+#define BY BOARD_Y
+#define CELL BOARD_CELL
 static uint32_t backdrop[VIEW_W*VIEW_H];
 static unsigned scene=1;
 static unsigned visual_tick;
@@ -32,21 +33,19 @@ static unsigned meter_shown;
 static uint64_t meter_clock;
 static void meter_reset(void){meter_clock=0;}
 
-static int load_plane(uint32_t *dest,Zip *z,const char *name,unsigned id,int x,int y,int w,int h){
- unsigned n,pw,ph; uint32_t pal[256]; const uint8_t *px; Resource res;
- uint8_t *data=zip_read(z,name,&n);
- if(!data)return 0;
- int ok=ro_get(data,n,"aPLN",id,&res)&&ro_plane_bejeweled(res,&pw,&ph,pal,&px);
- if(ok)for(int j=0;j<h;j++)for(int i=0;i<w;i++)
- dest[(y+j)*VIEW_W+x+i]=pal[px[(unsigned)j*ph/h*pw+(unsigned)i*pw/w]];
- free(data);return ok;
+/* Validate both source planes before updating the visible scene. */
+static int load_scene(Zip *z,unsigned id){
+ unsigned an=0,bn=0,aw,ah,bw,bh;Resource ar,br;uint32_t ap[256],bp[256];const uint8_t *ax,*bx;
+ uint8_t *a=zip_read(z,"bejeweled_game1.ro",&an),*b=zip_read(z,"bejeweled_game2.ro",&bn);
+ int ok=ro_get(a,an,"aPLN",id,&ar)&&ro_plane_bejeweled(ar,&aw,&ah,ap,&ax)&&aw==320&&ah==240
+ &&ro_get(b,bn,"aPLN",1,&br)&&ro_plane_bejeweled(br,&bw,&bh,bp,&bx)&&bw==240&&bh==240;
+ if(ok)board_scene_render(backdrop,ax,ap,bx,bp);
+ free(a);free(b);return ok;
 }
 static void scene_load(unsigned level){
  unsigned id=1+(level-1)%6;if(id==scene)return;
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return;
- if(load_plane(backdrop,z,"bejeweled_game1.ro",id,0,0,VIEW_W,VIEW_H)){
-  load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);scene=id;
- }
+ if(load_scene(z,id))scene=id;
  zip_close(z);
 }
 /* Recreated faceted gem artwork, not original extracted sprites. */
@@ -91,11 +90,11 @@ static void gem_init(void){
 }
 static void gem_draw(unsigned v,int x,int y){
  if(v<1||v>7)return;
- for(int j=0;j<28;j++){
-  int yy=y+j-14;if(yy<clip_y0||yy>=clip_y1)continue;
-  for(int i=0;i<28;i++){
-   int xx=x+i-14;if(xx<clip_x0||xx>=clip_x1)continue;
-   uint32_t p=gem_cache[v-1][j*28+i];
+ for(int j=0;j<BOARD_GEM_SIZE;j++){
+  int yy=y+j-BOARD_GEM_SIZE/2;if(yy<clip_y0||yy>=clip_y1)continue;
+  for(int i=0;i<BOARD_GEM_SIZE;i++){
+   int xx=x+i-BOARD_GEM_SIZE/2;if(xx<clip_x0||xx>=clip_x1)continue;
+   uint32_t p=gem_cache[v-1][(j*28/BOARD_GEM_SIZE)*28+i*28/BOARD_GEM_SIZE];
    if(textured_gems)fb[yy*VIEW_W+xx]=gem_atlas_blend(fb[yy*VIEW_W+xx],p);
    else if(p!=0x01000000u)fb[yy*VIEW_W+xx]=p;
   }
@@ -126,19 +125,19 @@ static const uint8_t *clear_mask;
 static const int8_t *fall_offset;
 static void corners(int x,int y,uint32_t color,int alpha){
  for(int dy=-1;dy<=1;dy+=2)for(int dx=-1;dx<=1;dx+=2){
-  int u=x+dx*14,v=y+dy*14;
+  int u=x+dx*(CELL/2-1),v=y+dy*(CELL/2-1);
   line(u,v,u-dx*6,v,color,alpha);line(u,v,u,v-dy*6,color,alpha);
  }
 }
 static void compose(const Session *s,unsigned cursor,int armed,unsigned selected,int hints){
  const Game *g=&s->game;
  memcpy(fb,backdrop,sizeof backdrop);
- clip_x0=BX;clip_y0=BY;clip_x1=BX+240;clip_y1=BY+240;
+ clip_x0=BX;clip_y0=BY;clip_x1=BX+BOARD_SIDE;clip_y1=BY+BOARD_SIDE;
  for(unsigned i=0;i<64;i++){
-  int x=BX+(int)(i%8)*CELL+15,y=BY+(int)(i/8)*CELL+15;
+  int x=BX+(int)(i%8)*CELL+CELL/2,y=BY+(int)(i/8)*CELL+CELL/2;
   if(phase==ANIM_CLEAR&&clear_mask[i]){
    if(progress<7){
-    gem_fade(g->cell[i],x,y,28-progress*3,(unsigned)(255-progress*34));
+    gem_fade(g->cell[i],x,y,BOARD_GEM_SIZE-progress*4,(unsigned)(255-progress*34));
     if(progress<3)sparkle(x,y,8+progress*2,0xffffff,220-progress*35);
    }
    int radius=3+progress*2,alpha=256-progress*22;
@@ -173,11 +172,11 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  meter_clock=hud_now;
  if(s->over)meter_shown=s->bonus;
  hud_frame(fb,meter_shown,s->action&&s->bonus<2000);
- if(original_ready()){original_number(fb,53,48,g->score,150);original_number(fb,53,81,s->level,112);}
+ if(original_ready()){original_number(fb,HUD_CENTER,48,g->score,150);original_number(fb,HUD_CENTER,81,s->level,112);}
  else {menu_text(fb,label,53,50,0xffffff);snprintf(label,sizeof label,"%u",s->level);menu_text(fb,label,53,82,0xffffff);}
  if(phase<0&&!s->over&&((lesson.stage==TUTORIAL_GUIDED)||(hints&&s->idle_ms>=HINT_MS&&!armed&&lesson.stage==TUTORIAL_OFF))){unsigned a,b;if(game_hint(g,&a,&b)){
- int x=BX+(int)(a%8)*CELL+15,y=BY+(int)(a/8)*CELL+15;
- int u=BX+(int)(b%8)*CELL+15,v=BY+(int)(b/8)*CELL+15;
+ int x=BX+(int)(a%8)*CELL+CELL/2,y=BY+(int)(a/8)*CELL+CELL/2;
+ int u=BX+(int)(b%8)*CELL+CELL/2,v=BY+(int)(b/8)*CELL+CELL/2;
  int pulse=100+(int)(visual_tick%6)*25;
  corners(x,y,0x66ffff,pulse);corners(u,v,0x66ffff,pulse);
  int px=x+(u-x)*(int)(visual_tick%5)/4,py=y+(v-y)*(int)(visual_tick%5)/4;
@@ -190,7 +189,7 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
  sparkle(px,py,3,0xffffff,pulse);
  }}
  if(phase==ANIM_CLEAR){
-  int x=BX+(int)(cascade_cell%8)*CELL+15;
+  int x=BX+(int)(cascade_cell%8)*CELL+CELL/2;
   int y=BY+(int)(cascade_cell/8)*CELL+3-progress;
   if(original_ready())original_number(fb,x,y,cascade_points,145);
   else {snprintf(label,sizeof label,"+%u",cascade_points);menu_text(fb,label,x,y,0xffdd88);}
@@ -207,9 +206,9 @@ static void compose(const Session *s,unsigned cursor,int armed,unsigned selected
   menu_text(fb,"Centre: main menu",220,207,0xdce6ff);
  }
  if(lesson.stage!=TUTORIAL_OFF&&phase<0){
-  rect(20,283,335,31,0x09152b,230);
+  rect(0,300,375,20,0x09152b,230);
   const char *tip=lesson.stage==TUTORIAL_GUIDED?(armed?"Swap with the highlighted neighbor":"Select a highlighted gem"):lesson.stage==TUTORIAL_PRACTICE?"Now find another match of three":"Well done! Centre to return";
-  menu_text(fb,tip,187,289,0xffffff);
+  menu_text(fb,tip,187,301,0xffffff);
   if(lesson.stage==TUTORIAL_DONE){
    rect(100,105,240,105,0x09152b,235);
    if(original_ready())original_message(fb,220,118,167,220);
@@ -323,7 +322,7 @@ int game_main(void){
  Zip *z=zip_open("Bejeweled 1.0.ipg");
  if(!z){title_unload();message("DIAMOND CRUSH","Place Bejeweled 1.0.ipg beside q2app.");while(!quit_asked())sleep_us(50000);return 1;}
  logf_("IPG directory: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
- int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)&&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ int ok=load_scene(z,1);
  logf_("Board planes: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
@@ -428,8 +427,7 @@ int game_main(void){
 /* Host-only capture of the actual gameplay renderer. Never changes saves. */
 int board_preview(unsigned seed,int action){
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return 0;
- int ok=load_plane(backdrop,z,"bejeweled_game1.ro",1,0,0,VIEW_W,VIEW_H)
- &&load_plane(backdrop,z,"bejeweled_game2.ro",1,BX,BY,240,240);
+ int ok=load_scene(z,1);
  unsigned n=0;uint8_t *p=zip_read(z,"bejeweled_game2.ro",&n);
  if(!original_load(p,n))logf_("Original sprites unavailable");
  free(p);zip_close(z);

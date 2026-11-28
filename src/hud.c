@@ -1,6 +1,7 @@
 #include "hud.h"
 #include "mode.h"
 #include "gem_atlas.h"
+#include "board_layout.h"
 enum { W=375,H=320 };
 unsigned hud_meter_step(unsigned shown,unsigned target,unsigned ms){
  if(shown>BONUS_MAX)shown=BONUS_MAX;
@@ -32,18 +33,18 @@ static void oval(uint32_t *dst,int cx,int cy,int rx,int ry,uint32_t top,uint32_t
 }
 void hud_frame(uint32_t *dst,unsigned bonus,int warning){
  if(bonus>BONUS_MAX)bonus=BONUS_MAX;
- oval(dst,53,91,18,16,0x485794,0x17264f);
- oval(dst,53,59,43,19,0x7473cf,0x23105a);
+ oval(dst,HUD_CENTER,91,18,16,0x485794,0x17264f);
+ oval(dst,HUD_CENTER,59,43,19,0x7473cf,0x23105a);
  /* Rounded metallic casing and dark recessed glass. */
- for(int y=121;y<=278;y++)for(int x=42;x<=64;x++){
-  int dx=x-53,dy=y<132?y-132:y>267?y-267:0;
+ for(int y=121;y<=278;y++)for(int x=HUD_CENTER-11;x<=HUD_CENTER+11;x++){
+  int dx=x-HUD_CENTER,dy=y<132?y-132:y>267?y-267:0;
   int d=dx*dx+dy*dy;if(d>121)continue;
   uint32_t c=d>81?(dx<0?0x97b6da:0x354664):d>49?0x566f9b:0x15213d;
   dot(dst,x,y,c,245);
  }
  unsigned h=bonus*137u/BONUS_MAX;
- for(unsigned j=0;j<h;j++)for(int x=47;x<=59;x++){
-  int y=269-(int)j,dx=x-53,dy=y>264?y-264:0;
+ for(unsigned j=0;j<h;j++)for(int x=HUD_CENTER-6;x<=HUD_CENTER+6;x++){
+  int y=269-(int)j,dx=x-HUD_CENTER,dy=y>264?y-264:0;
   if(dx*dx+dy*dy>49)continue;
   unsigned light=(unsigned)(6-(dx<0?-dx:dx));
   uint32_t c=warning?mix(0xd43b28,0xffd67a,light,6):mix(0x79ac25,0xe9ff8b,light,6);

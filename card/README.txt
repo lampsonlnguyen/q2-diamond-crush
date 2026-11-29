@@ -15,3 +15,5 @@ Optional alternative: gems-cc0.dct (Bondoki CC0) works when no valid local gems.
 Save recovery: keep diamond-save.dat and diamond-save.dat.bak during updates. The previous validated checkpoint is used only if the main save is missing or damaged. Action mode also saves every 10 seconds. Sudden power loss can still lose the last checkpoint; normal Return-hold exit is preferable.
 
 For a complete private installation ZIP use tools/assemble_private.py from the repository. Do not redistribute the private bundle: it contains your own original resources. Merge into SD root and keep your saved game files.
+
+Bluetooth controllers: Q2 Pod 1.9.6+ with Devices installed from App Store (needs=devices). Pair in System settings > Bluetooth. D-pad/left stick: move; A: select; direction while selected: swap; B/View/Menu: cancel/back/pause; Xbox: Return, hold to exit. Release/repress directions to move again. Bluetooth Classic supported by Devices; Bluetooth LE-only devices are not supported. Wheel and touch still work. If raw controller input is unavailable, restart Q2 and check Devices is installed.

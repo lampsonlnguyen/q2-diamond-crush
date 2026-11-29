@@ -408,6 +408,7 @@ int game_main(void){
     }
     if(k=='k'&&a&&b==K_PREV)item=(item+count-1)%count;
     if(k=='k'&&a&&b==K_NEXT)item=(item+1)%count;
+    if(k=='p'){item=(item+count+(a?a:b))%count;dirty=1;}
     if(choose&&item>=0&&item<count){
      int act=entries[item].action;
      if(act==ACT_MASTER_UP||act==ACT_MASTER_DOWN){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)clampi(level+(act==ACT_MASTER_UP?10:-10),0,100));}
@@ -448,6 +449,11 @@ int game_main(void){
      }
      touch_origin=64;
     }
+   }
+   if(k=='p'){
+    unsigned target=board_neighbor(armed?selected:cursor,a,b);
+    if(target<64){cursor=target;choose=armed;dirty=1;}
+    touch_origin=64;
    }
    if(k=='k'&&a){
     if(b==K_RETURN){touch_origin=64;if(armed)armed=0;else{menu=1;pause=1;page=MENU_PAUSE;item=0;checkpoint(&state,&s,hints);}}

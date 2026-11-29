@@ -33,6 +33,7 @@
 #include "memory_stats.h"
 #include "original.h"
 #include "card_controls.h"
+#include "pad_input.h"
 
 #define VERSION "1.1"
 #define APP_DIR "/mnt/mmc/.diamond-crush"
@@ -224,7 +225,9 @@ void message(const char *title, const char *body) {
 /* ---------------------------------------------------------------------------------------------
  * Input */
 
-static int sock = -1;
+static int sock = -1,pad_sock=-1;
+static PadState pad_state;
+static int prefer_pad;
 #define VOLUME_PATH "/tmp/q2-diamond-crush.volume"
 #define DIM_PATH "/tmp/q2-diamond-crush.dim"
 #define AUDIO_PATH "/tmp/q2-diamond-crush.audio"
@@ -268,10 +271,10 @@ int platform_audio_poll(void){
 }
 
 
-int next_event(int *kind, int *a, int *b, int *c) {
+static int native_event(int *kind, int *a, int *b, int *c) {
     char m[64], ch = 0;
     ssize_t n;
-    while (sock >= 0 && (n = recv(sock, m, sizeof m - 1, MSG_DONTWAIT)) > 0) {
+    for(unsigned i=0;i<16&&sock>=0&&(n=recv(sock,m,sizeof m-1,MSG_DONTWAIT))>0;i++){
         m[n] = 0;
         unsigned level;char arg[5];
         if(card_volume_parse(m,&level,arg)){
@@ -296,6 +299,17 @@ int next_event(int *kind, int *a, int *b, int *c) {
     return 0;
 }
 
+static int controller_event(int *kind,int *a,int *b,int *c){
+    PadEvent e;
+    if(!pad_socket_event(pad_sock,&pad_state,&e))return 0;
+    *kind=e.kind;*a=e.a;*b=e.b;*c=e.c;return 1;
+}
+int next_event(int *kind,int *a,int *b,int *c){
+    if(prefer_pad&&controller_event(kind,a,b,c)){prefer_pad=0;return 1;}
+    if(native_event(kind,a,b,c)){prefer_pad=1;return 1;}
+    if(controller_event(kind,a,b,c)){prefer_pad=0;return 1;}
+    return 0;
+}
 static int input_open(void) {
     struct sockaddr_un addr;
     memset(&addr, 0, sizeof addr);
@@ -303,7 +317,11 @@ static int input_open(void) {
     strcpy(addr.sun_path, INPUT_SOCK);
     sock = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
     unlink(INPUT_SOCK);
-    return sock >= 0 && !bind(sock, (const struct sockaddr *)&addr, sizeof addr);
+    if(sock<0||bind(sock,(const struct sockaddr *)&addr,sizeof addr))return 0;
+    pad_sock=pad_socket_open(DC_PAD_PATH);
+    if(pad_sock>=0)logf_("Devices controller feed listening at %s",DC_PAD_PATH);
+    else logf_("Devices feed unavailable; native wheel/touch and mapped controller keys remain available");
+    return 1;
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -325,6 +343,7 @@ static void cleanup(void) {
         void music_stop(void);music_stop();
         void cues_free(void);cues_free();
     }else logf_("Mixer still closing; firmware will restore audio after process exit");
+    pad_socket_close(pad_sock,DC_PAD_PATH);pad_sock=-1;
     fb_close();
     if (sock >= 0) close(sock), sock = -1, unlink(INPUT_SOCK);
 }

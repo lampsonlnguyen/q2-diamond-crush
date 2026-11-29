@@ -49,6 +49,8 @@ check: build/menu_font.h
 	/tmp/q2-diamond-crush-route-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/memory_stats_test.c src/memory_stats.c -o /tmp/q2-diamond-crush-memory-test
 	/tmp/q2-diamond-crush-memory-test
+	cc -std=gnu11 -Wall -Wextra -Werror -Isrc tests/pad_input_test.c src/pad_input.c -o /tmp/q2-diamond-crush-pad-test
+	/tmp/q2-diamond-crush-pad-test
 preview: build/menu_font.h
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
@@ -57,7 +59,7 @@ preview: build/menu_font.h
 .PHONY: check preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/gem_render.c src/hud.c src/idle_redraw.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c src/memory_stats.c
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/gem_render.c src/hud.c src/idle_redraw.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c src/memory_stats.c src/pad_input.c
 app: build/menu_font.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2

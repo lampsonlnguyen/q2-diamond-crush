@@ -11,6 +11,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     manifest=dict(line.split("=",1) for line in z.read(prefix+"q2app").decode().splitlines() if "=" in line)
     assert manifest.get("name")=="Diamond Crush" and manifest.get("game")=="1" and manifest.get("audio")=="2", "audio2 manifest required"
     assert manifest.get("root")!="1"
+    assert manifest.get("needs")=="devices", "Q2 Pod 1.9.6 Devices dependency required"
     assert not any(n.rsplit("/",1)[-1].startswith(("diamond-save.dat","audio-source.cfg")) or n.endswith(("menu.dct","gems.dct")) for n in z.namelist()), "do not overwrite player state or install obsolete menu art"
     elf=z.read(prefix+"q2-diamond-crush")
     assert elf[:6]==b"\x7fELF\x01\x01" and struct.unpack_from("<H",elf,18)[0]==8

@@ -9,6 +9,7 @@
 #include "original.h"
 #include "title.h"
 #include "memory_stats.h"
+#include "pad_input.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -112,7 +113,7 @@ int main(int argc,char **argv){
  if(argc!=3||chdir(argv[1])||access(".dc-session-fixture",F_OK)||!access(save_path,F_OK)||!access("diamond-save.dat.bak",F_OK)||!access("audio-source.cfg",F_OK)){
   fprintf(stderr,"Refusing to run outside a fresh synthetic test fixture\n");return 2;
  }
- scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=3);
+ scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=4);
  panel_pages_reset(&panel,0);
  Save initial={.active=1,.hints=1,.effects=192,.music=64,.best={0,0}},after={0};
  assert(session_start(&initial.session,scenario==1,scenario==3?long_seed():42));
@@ -142,6 +143,25 @@ int main(int argc,char **argv){
  }else if(scenario==1){
   key(2000000,K_CENTRE);
   stop_at=14000000; /* Observe 10s autosave before forced exit. */
+ }else if(scenario==4){
+  unsigned a,b;assert(game_hint(&expected.game,&a,&b));
+  key(2000000,K_CENTRE); /* Continue */
+  uint64_t at=2200000;
+  /* Feed directional events produced by the real parser and edge mapper. */
+  PadState pad={0};PadReport report;PadEvent e;
+  unsigned buttons[18],n=0;
+  for(unsigned i=0;i<a/8;i++)buttons[n++]=PAD_DOWN;
+  for(unsigned i=0;i<a%8;i++)buttons[n++]=PAD_RIGHT;
+  buttons[n++]=PAD_A;
+  buttons[n++]=b==a+8?PAD_DOWN:a==b+8?PAD_UP:b==a+1?PAD_RIGHT:PAD_LEFT;
+  for(unsigned i=0;i<n;i++){
+   char line[64];snprintf(line,sizeof line,"p %x 0 0 0 0 0 0",buttons[i]);
+   assert(pad_parse(line,strlen(line),&report)&&pad_event(&pad,&report,&e));
+   add(at,e.kind,e.a,e.b,e.c);at+=90000;
+   assert(pad_parse("p 0 0 0 0 0 0 0",strlen("p 0 0 0 0 0 0 0"),&report)&&!pad_event(&pad,&report,&e));
+  }
+  assert(session_swap(&expected,a,b,0)==1);
+  stop_at=at+3500000;
  }else if(scenario==3){
   key(2000000,K_CENTRE);
   for(unsigned i=0;i<LONG_MOVES;i++){
@@ -172,6 +192,10 @@ int main(int argc,char **argv){
   same_board(&after.session.game,&initial.session.game);
   assert(after.session.bonus<6400&&after.session.bonus>6100);
   assert(full_frames>30&&partial_frames>0);
+ }else if(scenario==4){
+  assert(rc==0&&after.active&&!after.session.action);
+  same_board(&after.session.game,&expected.game);
+  assert(after.best[0]==expected.game.score);
  }else if(scenario==3){
   assert(rc==0&&after.active&&!after.session.action);
   same_board(&after.session.game,&expected.game);

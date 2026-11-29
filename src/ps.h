@@ -32,7 +32,7 @@ void present(const uint32_t *frame);      /* a VIEW_W x VIEW_H XRGB frame onto t
 /* The caller guarantees pixels outside this half-open rect have not changed. */
 void present_region(const uint32_t *frame,unsigned x0,unsigned y0,unsigned x1,unsigned y1);
 int quit_asked(void);
-int next_event(int *kind, int *a, int *b, int *c); /* 'k' (a 1 down/0 up, b code), 't' (a 'd'/'m'/'u', b x, c y), 'w' (a travel) */
+int next_event(int *kind, int *a, int *b, int *c); /* 'k' (a 1 down/0 up, b code), 't' (a 'd'/'m'/'u', b x, c y), 'w' (a travel), 'p' (a dx, b dy controller direction) */
 void logf_(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void ui_label(const char *s,int cx,int y,int scale,uint32_t color);
 void message(const char *title, const char *body); /* a full-screen note, with the platform's own font */

@@ -84,3 +84,5 @@ A tested CI artifact can be turned into an upgrade ZIP with `python3 tools/final
 
 ## Complete private asset audit
 Run `python3 tools/review_original_assets.py 'Bejeweled 1.0.ipg' /tmp/bejeweled-review` (new output directory). Builds and uses the production RO decoders to export all accessible planes and RGBA sprites, labeled paginated sheets, exact source/pixel hashes, and a WAV/music catalog cross-referenced with the current cue table. The supplied IPG contains eight planes, twelve sprite banks (76 descriptors), 69 WAVs and three M4A tracks. This is a local inspection workflow, not an asset install or automatic event assignment. The original menu/font and full-resolution gem textures have not been identified in readable RO resources. Keep output private; do not add it to the card or repository. CI exercises the audit using synthetic resources.
+
+The [verified readable-resource audit](docs/readable-asset-audit.md) records actual local decode results and the remaining fidelity blocker. The eleven localized message banks are not gemstone or menu animation banks.

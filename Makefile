@@ -52,6 +52,7 @@ check: build/menu_font.h
 preview: build/menu_font.h
 	mkdir -p build
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
+	cc -Wall -Wextra -Werror -Isrc tools/sprite-preview.c src/ro.c -o build/sprite-preview
 	cc -Wall -Wextra -Werror -Isrc tools/title-preview.c src/title.c -o build/title-preview
 .PHONY: check preview
 

@@ -4,6 +4,9 @@
 enum { MENU_CENTER=187, MENU_FIRST_Y=66, MENU_LAST_Y=284, MENU_STEP=26, MENU_ROW_H=24, MENU_LEFT=30, MENU_WIDTH=315, MENU_MAX_ROWS=8 };
 int menu_row_y(unsigned count,unsigned row);
 int menu_hit(unsigned count,int x,int y);
+/* Bounded menu navigation; separate from board wheel travel. */
+int menu_move(int row,unsigned count,int direction);
+int menu_wheel(int row,unsigned count,int delta,int *remainder);
 int menu_text_width(const char *s,int uppercase);
 int menu_art_load(const char *path);
 int menu_art(uint32_t *dst);

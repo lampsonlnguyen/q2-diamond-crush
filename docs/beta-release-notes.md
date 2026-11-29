@@ -7,7 +7,12 @@ Native Q2 Pod 1.9.6+ card game with original Bejeweled resource loading. This is
 - Classic and Action modes, original readable scenery, message sprites, score digits, and original audio cues.
 - Q2 Devices Bluetooth Classic controller integration (D-pad/left stick, A to select and directional swap, B/View/Menu back, Guide/hold to exit).
 - Q2 Pod 1.9.6 Home preview icons, game/system audio selection, save backup recovery and Action autosaves.
-- Native and MIPS builds, five game-loop scenarios, address/undefined-behavior sanitizers, package integrity and exact title verification required by publishing workflow.
+- Native and MIPS builds, six game-loop scenarios, address/undefined-behavior sanitizers, package integrity and exact title verification required by publishing workflow.
+
+### Beta 2 changes
+- Clamp menu wheel movement to one row per raw report, stop at list ends, preserve fractional motion and reset it at transitions. Board controls unchanged.
+- Log the first 80 menu wheel reports and correct the startup version to 1.2.0-beta.2.
+- Added a menu navigation integration scenario. The prior 1.9.2 emulator report passed gameplay but found erratic menu movement; retest on emulator and physical 1.9.6.
 
 ### Installation
 1. Download q2-diamond-crush.zip and merge its .diamond-crush folder into the SD root.

@@ -72,3 +72,32 @@ void menu_button(uint32_t *dst,const char *s,unsigned count,unsigned row,int sel
   for(int i=0;i<width;i++)dot(dst,x+i,y+19,color,255);
  }
 }
+
+int menu_move(int row,unsigned count,int direction){
+ if(!count||count>MENU_MAX_ROWS)return 0;
+ if(row<0)row=0;
+ if(row>=(int)count)row=(int)count-1;
+ if(direction<0&&row>0)return row-1;
+ if(direction>0&&row+1<(int)count)return row+1;
+ return row;
+}
+int menu_wheel(int row,unsigned count,int delta,int *remainder){
+ /* Q2 Pod sends signed accumulated raw travel (200 units/turn), not
+  * one datagram per physical detent. Retain small fractional motion,
+  * but never skip several rows from a single coalesced report. */
+ if(!count||count>MENU_MAX_ROWS){*remainder=0;return 0;}
+ row=menu_move(row,count,0);
+ if(!delta)return row;
+ if((row==0&&delta<0)||(row==(int)count-1&&delta>0)){
+  *remainder=0;return row;
+ }
+ if(delta>5)delta=5;
+ if(delta< -5)delta=-5;
+ /* On reversal do not require motion to cancel old fractional travel. */
+ if((delta<0&&*remainder>0)||(delta>0&&*remainder<0))*remainder=0;
+ int total=*remainder+delta;
+ if(total>=5||total<=-5){
+  *remainder=0;return menu_move(row,count,total>0?1:-1);
+ }
+ *remainder=total;return row;
+}

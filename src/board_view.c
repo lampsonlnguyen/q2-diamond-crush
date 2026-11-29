@@ -368,8 +368,9 @@ int game_main(void){
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
  memory_log("title released");
- Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN,parent_item=0;
+ Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,menu_travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN,parent_item=0;
  uint64_t last=now_us(),last_memory_log=last;last_checkpoint=last;IdleRedraw redraw={0};
+ unsigned menu_wheel_logs=0;
  while(!quit_asked()){
   uint64_t now=now_us();
   if(now-last_memory_log>=60000000u){memory_log("session");last_memory_log=now;}
@@ -392,24 +393,38 @@ int game_main(void){
    if(help){if((k=='k'&&a)||(k=='t'&&a=='u')){help=0;dirty=1;}continue;}
    MenuEntry entries[MENU_MAX_ROWS];int count=(int)menu_entries(entries,page,state.active,hints);
    if(item<0||item>=count)item=0;
-   if(k=='w'){if(a>200)a=200;if(a< -200)a=-200;travel+=a;
-    unsigned old_cursor=cursor;int old_item=item;
-    while(travel>=5){if(menu)item=(item+1)%count;else cursor=(cursor+1)%64;travel-=5;}
-    while(travel<=-5){if(menu)item=(item+count-1)%count;else cursor=(cursor+63)%64;travel+=5;}
-    if(cursor!=old_cursor||item!=old_item)dirty=1;}
+   if(k=='w'){
+    if(menu){
+     int old=item;
+     item=menu_wheel(item,(unsigned)count,a,&menu_travel);
+     if(item!=old)dirty=1;
+     if(menu_wheel_logs<80){
+      logf_("Menu wheel: page=%d raw=%d row=%d->%d remainder=%d",page,a,old,item,menu_travel);
+      menu_wheel_logs++;
+     }
+    }else{
+     if(a>200)a=200;if(a< -200)a=-200;travel+=a;
+     unsigned old_cursor=cursor;
+     while(travel>=5){cursor=(cursor+1)%64;travel-=5;}
+     while(travel<=-5){cursor=(cursor+63)%64;travel+=5;}
+     if(cursor!=old_cursor)dirty=1;
+    }
+   }
    int choose=k=='k'&&a&&b==K_CENTRE;
-   if(menu&&k=='t'&&a=='u'){int hit=menu_hit((unsigned)count,b,c);if(hit>=0){item=hit;choose=1;}}
+   if(menu&&k=='t'&&a=='u'){int hit=menu_hit((unsigned)count,b,c);if(hit>=0){item=hit;menu_travel=0;choose=1;}}
    if(menu){
     if(k=='k'&&a&&b==K_RETURN){
+     menu_travel=0;travel=0;
      if(page==MENU_OPTIONS||page==MENU_VOLUME){page=parent;item=parent_item;travel=0;}
      else if(page==MENU_PAUSE){menu=0;pause=0;page=MENU_MAIN;last=now_us();}
      else {checkpoint(&state,&s,hints);return 0;}
      dirty=1;continue;
     }
-    if(k=='k'&&a&&b==K_PREV)item=(item+count-1)%count;
-    if(k=='k'&&a&&b==K_NEXT)item=(item+1)%count;
-    if(k=='p'){item=(item+count+(a?a:b))%count;dirty=1;}
+    if(k=='k'&&a&&b==K_PREV){item=menu_move(item,(unsigned)count,-1);menu_travel=0;}
+    if(k=='k'&&a&&b==K_NEXT){item=menu_move(item,(unsigned)count,1);menu_travel=0;}
+    if(k=='p'){item=menu_move(item,(unsigned)count,a?a:b);menu_travel=0;dirty=1;}
     if(choose&&item>=0&&item<count){
+     menu_travel=0;travel=0;
      int act=entries[item].action;
      if(act==ACT_MASTER_UP||act==ACT_MASTER_DOWN){int level=platform_volume();if(level>=0)platform_volume_request((unsigned)clampi(level+(act==ACT_MASTER_UP?10:-10),0,100));}
      else if(act==ACT_BRIGHTNESS){platform_dim_set(!platform_dim());}
@@ -433,11 +448,11 @@ int game_main(void){
    }
    if(lesson.stage!=TUTORIAL_OFF&&((k=='k'&&a&&b==K_RETURN)||lesson.stage==TUTORIAL_DONE||s.over)){
     if((k=='k'&&a&&b==K_RETURN)||choose||(k=='t'&&a=='u'&&(lesson.stage==TUTORIAL_DONE||s.over))){
-     tutorial_end(&lesson,&s);meter_reset();scene_load(s.level?s.level:1);menu=1;pause=0;page=MENU_MAIN;item=0;armed=0;travel=0;touch_origin=64;gain_until=0;dirty=1;last=now_us();
+     tutorial_end(&lesson,&s);meter_reset();scene_load(s.level?s.level:1);menu=1;pause=0;page=MENU_MAIN;item=0;armed=0;travel=0;menu_travel=0;touch_origin=64;gain_until=0;dirty=1;last=now_us();
     }
     continue;
    }
-   if(s.over){if(choose||(k=='k'&&a&&b==K_RETURN)){menu=1;pause=0;page=MENU_MAIN;item=0;dirty=1;}continue;}
+   if(s.over){if(choose||(k=='k'&&a&&b==K_RETURN)){menu=1;pause=0;page=MENU_MAIN;item=0;menu_travel=0;travel=0;dirty=1;}continue;}
    if(k=='t'){
     if(a=='d'){touch_origin=board_touch(b,c,BX,BY,CELL);touch_x=b;touch_y=c;}
     if(a=='u'){
@@ -456,7 +471,7 @@ int game_main(void){
     touch_origin=64;
    }
    if(k=='k'&&a){
-    if(b==K_RETURN){touch_origin=64;if(armed)armed=0;else{menu=1;pause=1;page=MENU_PAUSE;item=0;checkpoint(&state,&s,hints);}}
+    if(b==K_RETURN){touch_origin=64;if(armed)armed=0;else{menu=1;pause=1;page=MENU_PAUSE;item=0;menu_travel=0;travel=0;checkpoint(&state,&s,hints);}}
     if(b==K_PREV||b==K_NEXT||b==K_PLAY){
      int dx=b==K_PREV?-1:b==K_NEXT?1:0,dy=b==K_PLAY?1:0;
      if(armed){unsigned target=board_neighbor(selected,dx,dy);if(target<64){cursor=target;choose=1;}}

@@ -34,5 +34,21 @@ int main(void){
  menu_button(frame,"Exit",8,7,1,1);
  assert(frame[(menu_row_y(8,7)+19)*375+MENU_CENTER]==0xffffff);
  assert(frame[(MENU_LAST_Y+1)*375+MENU_CENTER]==0);
+ int rest=0;
+ assert(menu_wheel(0,7,-5,&rest)==0&&rest==0);
+ assert(menu_wheel(0,7,-200,&rest)==0&&rest==0);
+ assert(menu_wheel(0,7,30,&rest)==1&&rest==0);
+ assert(menu_wheel(1,7,3,&rest)==1&&rest==3);
+ assert(menu_wheel(1,7,2,&rest)==2&&rest==0);
+ assert(menu_wheel(2,7,4,&rest)==2&&rest==4);
+ assert(menu_wheel(2,7,-1,&rest)==2&&rest==-1);
+ assert(menu_wheel(2,7,-4,&rest)==1&&rest==0);
+ assert(menu_wheel(6,7,200,&rest)==6&&rest==0);
+ assert(menu_wheel(6,7,-200,&rest)==5&&rest==0);
+ assert(menu_wheel(0,8,2147483647,&rest)==1&&rest==0);
+ assert(menu_wheel(1,8,(-2147483647-1),&rest)==0&&rest==0);
+ assert(menu_move(0,7,-1)==0&&menu_move(6,7,1)==6);
+ assert(menu_move(2,7,1)==3&&menu_move(3,7,-1)==2);
+ assert(menu_wheel(0,0,5,&rest)==0&&rest==0);
  return 0;
 }

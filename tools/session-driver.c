@@ -113,7 +113,7 @@ int main(int argc,char **argv){
  if(argc!=3||chdir(argv[1])||access(".dc-session-fixture",F_OK)||!access(save_path,F_OK)||!access("diamond-save.dat.bak",F_OK)||!access("audio-source.cfg",F_OK)){
   fprintf(stderr,"Refusing to run outside a fresh synthetic test fixture\n");return 2;
  }
- scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=4);
+ scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=5);
  panel_pages_reset(&panel,0);
  Save initial={.active=1,.hints=1,.effects=192,.music=64,.best={0,0}},after={0};
  assert(session_start(&initial.session,scenario==1,scenario==3?long_seed():42));
@@ -130,7 +130,8 @@ int main(int argc,char **argv){
   key(2000000,K_CENTRE); /* Continue recovered session. */
   touch(2200000,'d',a);touch(2250000,'u',b);
   key(5000000,K_RETURN); /* Pause. */
-  add(5100000,'w',10,0,0); /* Select Options from Resume. */
+  add(5070000,'w',5,0,0); /* Select Volume from Resume. */
+  add(5100000,'w',5,0,0); /* Select Options. */
   key(5200000,K_CENTRE);
   key(5400000,K_CENTRE); /* System -> Game. */
   key(5700000,K_CENTRE); /* Game -> System. */
@@ -143,6 +144,26 @@ int main(int argc,char **argv){
  }else if(scenario==1){
   key(2000000,K_CENTRE);
   stop_at=14000000; /* Observe 10s autosave before forced exit. */
+ }else if(scenario==5){
+  /* Main menu: reverse at first row must not select Exit; coalesced
+   * reports move one row; fragmented travel makes exactly one step.
+   * Navigate Continue->Classic->Action->Volume->Options, change hints,
+   * return to the same Options row, reverse to Continue and resume. */
+  add(2000000,'w',-5,0,0);
+  add(2100000,'w',30,0,0);
+  add(2200000,'w',3,0,0);
+  add(2300000,'w',2,0,0);
+  add(2400000,'w',200,0,0);
+  add(2500000,'w',5,0,0);
+  key(2600000,K_CENTRE);
+  tap_row(2700000,6,4);
+  key(2800000,K_RETURN);
+  add(2900000,'w',-30,0,0);
+  add(3000000,'w',-5,0,0);
+  add(3100000,'w',-5,0,0);
+  add(3200000,'w',-5,0,0);
+  key(3300000,K_CENTRE);
+  stop_at=4500000;
  }else if(scenario==4){
   unsigned a,b;assert(game_hint(&expected.game,&a,&b));
   key(2000000,K_CENTRE); /* Continue */
@@ -192,6 +213,10 @@ int main(int argc,char **argv){
   same_board(&after.session.game,&initial.session.game);
   assert(after.session.bonus<6400&&after.session.bonus>6100);
   assert(full_frames>30&&partial_frames>0);
+ }else if(scenario==5){
+  assert(rc==0&&after.active&&!after.session.action&&after.hints==0);
+  same_board(&after.session.game,&initial.session.game);
+  assert(after.music==64&&after.effects==192&&audio_calls==1);
  }else if(scenario==4){
   assert(rc==0&&after.active&&!after.session.action);
   same_board(&after.session.game,&expected.game);

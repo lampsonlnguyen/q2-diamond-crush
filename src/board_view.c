@@ -403,7 +403,9 @@ int game_main(void){
       menu_wheel_logs++;
      }
     }else{
-     if(a>200)a=200;if(a< -200)a=-200;travel+=a;
+     if(a>200)a=200;
+     if(a< -200)a=-200;
+     travel+=a;
      unsigned old_cursor=cursor;
      while(travel>=5){cursor=(cursor+1)%64;travel-=5;}
      while(travel<=-5){cursor=(cursor+63)%64;travel+=5;}

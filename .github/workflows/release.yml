@@ -2,14 +2,31 @@ name: Publish tested Q2 release
 on:
   push:
     tags: ['v*']
+    branches: ['release/v*-beta.*']
 permissions:
   contents: read
+concurrency:
+  group: diamond-crush-release-${{ github.ref_name }}
+  cancel-in-progress: false
 jobs:
   package:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - name: Validate release ref
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="${GITHUB_REF_NAME#release/}"
+            [[ "$GITHUB_REF_NAME" == "release/$tag" && "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y clang lld gcc make python3 python3-pil fonts-dejavu-core zip libasound2-dev
       - run: python3 -m unittest discover -s tools -p 'test_*.py'
@@ -21,6 +38,22 @@ jobs:
       - run: ./build.sh
       - run: python3 tools/check_package.py dist/q2-diamond-crush.zip --require-title
       - run: readelf -h -l -d build/q2-diamond-crush
-      - run: gh release create "$GITHUB_REF_NAME" dist/q2-diamond-crush.zip --verify-tag --prerelease --title "Diamond Crush $GITHUB_REF_NAME" --notes "Experimental Q2 build. Requires your own Bejeweled 1.0.ipg. Requires Q2 Pod audio=2 for dynamic sound ownership. Install the approved title.dct separately if absent. Physical hardware validation and original asset fidelity remain pending."
+      - name: Publish verified prerelease
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          args=(--verify-tag)
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            # Only create a new tag at the exact commit that passed this job.
+            # Never move or reuse a pre-existing tag.
+            existing="$(git ls-remote --refs origin "refs/tags/$RELEASE_TAG")"
+            if [[ -n "$existing" ]]; then
+              echo "Tag already exists: $RELEASE_TAG; refusing to publish against an ambiguous ref" >&2
+              exit 1
+            fi
+            args=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$RELEASE_TAG" dist/q2-diamond-crush.zip "${args[@]}" --prerelease --title "Diamond Crush $RELEASE_TAG" --notes-file docs/beta-release-notes.md

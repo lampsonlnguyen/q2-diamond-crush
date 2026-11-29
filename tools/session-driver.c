@@ -163,7 +163,12 @@ int main(int argc,char **argv){
   add(3100000,'w',-5,0,0);
   add(3200000,'w',-5,0,0);
   key(3300000,K_CENTRE);
-  stop_at=4500000;
+  /* Verify Continue really entered the board, not merely that the
+   * settings checkpoint survived while still in the menu. */
+  unsigned a,b;assert(game_hint(&expected.game,&a,&b));
+  assert(session_swap(&expected,a,b,0)==1);
+  touch(3500000,'d',a);touch(3550000,'u',b);
+  stop_at=6500000;
  }else if(scenario==4){
   unsigned a,b;assert(game_hint(&expected.game,&a,&b));
   key(2000000,K_CENTRE); /* Continue */
@@ -215,8 +220,8 @@ int main(int argc,char **argv){
   assert(full_frames>30&&partial_frames>0);
  }else if(scenario==5){
   assert(rc==0&&after.active&&!after.session.action&&after.hints==0);
-  same_board(&after.session.game,&initial.session.game);
-  assert(after.music==64&&after.effects==192&&audio_calls==1);
+  same_board(&after.session.game,&expected.game);
+  assert(after.best[0]==expected.game.score&&after.music==64&&after.effects==192&&audio_calls==1);
  }else if(scenario==4){
   assert(rc==0&&after.active&&!after.session.action);
   same_board(&after.session.game,&expected.game);

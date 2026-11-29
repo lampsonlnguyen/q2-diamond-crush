@@ -36,9 +36,11 @@ int wav_decode(const uint8_t *p,unsigned n,Sound *s){
  *s=(Sound){out,frames,rate,ch};return 1;
 }
 void cues_load(Zip *z){for(unsigned i=0;i<sizeof names/sizeof *names;i++){
+ if(cues[i].data)continue; /* repeated load must not leak or replace active PCM */
  char path[64];snprintf(path,sizeof path,"audio/%s.wav",names[i]);unsigned n;uint8_t *p=zip_read(z,path,&n);
  if(p){if(!wav_decode(p,n,&cues[i]))logf_("Invalid original cue: %s",path);free(p);}else logf_("Missing original cue: %s",path);
 }}
+unsigned cues_bytes(void){unsigned total=0;for(unsigned i=0;i<CUE_COUNT;i++)total+=cues[i].len*cues[i].channels*2u;return total;}
 static unsigned effects=180;
 void cue_volume(unsigned v){effects=v>256?256:v;}
 void cue(Cue i){if((unsigned)i<CUE_COUNT&&cues[i].data&&effects)snd_play(&cues[i],(int)effects,0,0); }

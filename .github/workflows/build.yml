@@ -10,6 +10,7 @@ jobs:
       - run: make check && make app && make preview && make board-preview && make session-driver
       - run: python3 tools/renderer_smoke.py
       - run: python3 tools/session_smoke.py
+      - run: make session-sanitize && ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 python3 tools/session_smoke.py build/session-driver-sanitize
       - run: ./build.sh
       - run: python3 tools/check_package.py dist/q2-diamond-crush.zip
       - run: readelf -h -l -d build/q2-diamond-crush

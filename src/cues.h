@@ -9,6 +9,7 @@ typedef enum {
  CUE_COMBO5_BIG,CUE_COMBO6_BIG,CUE_GO,CUE_GAMEOVER,CUE_COUNT
 } Cue;
 void cues_load(Zip *z);
+unsigned cues_bytes(void);
 void cue(Cue i);
 void cue_volume(unsigned volume);
 void cues_free(void);

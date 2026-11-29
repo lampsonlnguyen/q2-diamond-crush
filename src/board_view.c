@@ -15,6 +15,7 @@
 #include "hud.h"
 #include "idle_redraw.h"
 #include "cues.h"
+#include "memory_stats.h"
 static Tutorial lesson;
 #include <stdio.h>
 #include <stdlib.h>
@@ -60,6 +61,7 @@ static void scene_load(unsigned level){
  unsigned id=1+(level-1)%6;if(id==scene)return;
  Zip *z=zip_open("Bejeweled 1.0.ipg");if(!z)return;
  if(load_scene(z,id))scene=id;
+ else logf_("Scene %u could not be loaded; retaining scene %u",id,scene);
  zip_close(z);
 }
 /* Do not silently substitute independently drawn gems. The existing
@@ -356,7 +358,8 @@ int game_main(void){
  splash_frame();
  int gems_ok=gem_init();
  if(ok&&sprites_ok&&gems_ok&&!audio_system){cues_load(z);cues_loaded=1;}
- logf_("Audio cues: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
+ memory_log("resources loaded, title retained");
+ logf_("Audio cues: %u PCM bytes, %llu ms",cues_bytes(),(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  zip_close(z);
  if(!ok||!sprites_ok)return asset_notice("Original board or message sprites could not be decoded. Check your IPG. Return to exit.");
@@ -364,15 +367,17 @@ int game_main(void){
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
+ memory_log("title released");
  Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN,parent_item=0;
- uint64_t last=now_us();last_checkpoint=last;IdleRedraw redraw={0};
+ uint64_t last=now_us(),last_memory_log=last;last_checkpoint=last;IdleRedraw redraw={0};
  while(!quit_asked()){
   uint64_t now=now_us();
+  if(now-last_memory_log>=60000000u){memory_log("session");last_memory_log=now;}
   int route_now=platform_audio_poll();
   if(route_now!=audio_state){
    audio_state=route_now;dirty=1;
    if(audio_state==AUDIO_GAME){
-    if(!cues_loaded){Zip *audio_zip=zip_open("Bejeweled 1.0.ipg");if(audio_zip){cues_load(audio_zip);zip_close(audio_zip);cues_loaded=1;}}
+    if(!cues_loaded){Zip *audio_zip=zip_open("Bejeweled 1.0.ipg");if(audio_zip){cues_load(audio_zip);zip_close(audio_zip);cues_loaded=1;memory_log("audio cues loaded");}}
     music_ready=music_start(music);
    }else music_ready=0;
   }

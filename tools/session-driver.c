@@ -5,6 +5,10 @@
 #include "menu.h"
 #include "board_layout.h"
 #include "panel.h"
+#include "cues.h"
+#include "original.h"
+#include "title.h"
+#include "memory_stats.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -13,7 +17,8 @@
 #include <unistd.h>
 
 typedef struct {uint64_t at;int k,a,b,c;} Event;
-static Event events[64];
+enum { LONG_MOVES=96 };
+static Event events[2*LONG_MOVES+16];
 static unsigned event_count,event_at,full_frames,partial_frames,notices;
 static unsigned audio_calls,game_requests,system_requests;
 static int wanted_system=1,dimmed,scenario;
@@ -90,14 +95,27 @@ static void tap_row(uint64_t at,unsigned count,unsigned row){
 static void same_board(const Game *a,const Game *b){
  assert(a->score==b->score&&a->rng==b->rng&&!memcmp(a->cell,b->cell,64));
 }
+/* Choose a deterministic board that survives the complete test. */
+static unsigned long_seed(void){
+ for(unsigned seed=1;seed<=256;seed++){
+  Session s;assert(session_start(&s,0,seed));
+  unsigned i;
+  for(i=0;i<LONG_MOVES&&!s.over;i++){
+   unsigned a,b;assert(game_hint(&s.game,&a,&b));
+   assert(session_swap(&s,a,b,0)==1);
+  }
+  if(i==LONG_MOVES&&!s.over&&s.level>=3)return seed;
+ }
+ assert(!"no long-session fixture seed");return 0;
+}
 int main(int argc,char **argv){
  if(argc!=3||chdir(argv[1])||access(".dc-session-fixture",F_OK)||!access(save_path,F_OK)||!access("diamond-save.dat.bak",F_OK)||!access("audio-source.cfg",F_OK)){
   fprintf(stderr,"Refusing to run outside a fresh synthetic test fixture\n");return 2;
  }
- scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=2);
+ scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=3);
  panel_pages_reset(&panel,0);
  Save initial={.active=1,.hints=1,.effects=192,.music=64,.best={0,0}},after={0};
- assert(session_start(&initial.session,scenario==1,42));
+ assert(session_start(&initial.session,scenario==1,scenario==3?long_seed():42));
  assert(save_write(save_path,&initial));
  assert(audio_pref_write("audio-source.cfg",1));
  Session expected=initial.session;
@@ -124,12 +142,23 @@ int main(int argc,char **argv){
  }else if(scenario==1){
   key(2000000,K_CENTRE);
   stop_at=14000000; /* Observe 10s autosave before forced exit. */
+ }else if(scenario==3){
+  key(2000000,K_CENTRE);
+  for(unsigned i=0;i<LONG_MOVES;i++){
+   unsigned a,b;assert(game_hint(&expected.game,&a,&b));
+   uint64_t at=2200000u+(uint64_t)i*3000000u;
+   touch(at,'d',a);touch(at+50000,'u',b);
+   assert(session_swap(&expected,a,b,0)==1&&!expected.over);
+  }
+  stop_at=2200000u+(uint64_t)LONG_MOVES*3000000u+15000000u;
  }else{
   assert(!unlink("gems.dct"));
   key(2000000,K_RETURN);
   stop_at=3000000;
  }
+ memory_log("host fixture start");
  int rc=game_main();
+ memory_log("host fixture end");
  assert(event_at==event_count);
  assert(save_read(save_path,&after)==SAVE_PRIMARY);
  if(scenario==0){
@@ -143,12 +172,19 @@ int main(int argc,char **argv){
   same_board(&after.session.game,&initial.session.game);
   assert(after.session.bonus<6400&&after.session.bonus>6100);
   assert(full_frames>30&&partial_frames>0);
+ }else if(scenario==3){
+  assert(rc==0&&after.active&&!after.session.action);
+  same_board(&after.session.game,&expected.game);
+  assert(after.session.level==expected.level&&after.session.bonus==expected.bonus&&after.best[0]==expected.game.score);
+  assert(full_frames>LONG_MOVES*20);
+  printf("Long Classic: %u moves, level %u, %llu simulated seconds\n",LONG_MOVES,after.session.level,(unsigned long long)(clock_us/1000000u));
  }else{
   assert(rc!=0&&after.active&&notices>0);
   same_board(&after.session.game,&initial.session.game);
   assert(after.session.bonus==initial.session.bonus&&after.music==64&&after.effects==192);
   assert(access("diamond-save.dat.bak",F_OK)!=0);
  }
+ original_unload();title_unload();cues_free();assert(!original_pixel_bytes()&&!cues_bytes());
  printf("Session scenario %d: passed; %u full / %u partial frames, %u input events, %u audio selections\n",scenario,full_frames,partial_frames,event_at,audio_calls);
  return 0;
 }

@@ -30,6 +30,7 @@
 
 #include "ps.h"
 #include "panel.h"
+#include "memory_stats.h"
 #include "original.h"
 #include "card_controls.h"
 
@@ -383,9 +384,12 @@ int main(int argc, char **argv) {
     legacy_audio=argc>1&&argv[1][0]&&strcmp(argv[1],"-");
     if(legacy_audio){snd_start(argv[1],argc>2?argv[2]:0);if(snd_on())card_volume_write(VOLUME_PATH,-1);}
     /* audio=2 launch has no arguments; wait for an explicit firmware grant. */
+    memory_log("before resources");
     uint64_t t0 = now_us();
     int status = game_main();
+    memory_log("session end");
     printf("Ended after %llu s\n", (unsigned long long)((now_us() - t0) / 1000000));
     cleanup();
+    memory_log("after cleanup");
     return status;
 }

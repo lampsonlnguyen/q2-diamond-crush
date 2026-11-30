@@ -1,10 +1,10 @@
-QUICK START (beta 5+): Install the game, then copy your own Bejeweled 1.0.ipg into /.diamond-crush on the SD card. Start Diamond Crush. Title and licensed default gems are bundled. No gem preparation needed. Existing valid gems.dct is preferred; if both gem files are missing or invalid, the executable uses its identical embedded CC0 atlas. Music conversion remains optional.
+QUICK START: Install the game, then copy your own Bejeweled 1.0.ipg into /.diamond-crush on the SD card. Start Diamond Crush. Title and licensed default gems are bundled. No gem preparation needed. Existing valid gems.dct is preferred; if both gem files are missing or invalid, the executable uses its identical embedded CC0 atlas. Music conversion remains optional.
 
-Copy .diamond-crush to the SD card root. Place your own Bejeweled 1.0.ipg inside it beside q2app. Copy title.dct from the approved landscape artwork pack into the same directory if it is not already included. A missing title file displays an explicit startup notice instead of silently skipping the title. Launch from Games. Return pauses; hold Return to exit. Alpha: hardware validation pending.
+Copy .diamond-crush to the SD card root. Place your own Bejeweled 1.0.ipg inside it beside q2app. Copy title.dct from the approved landscape artwork pack into the same directory if it is not already included. A missing title file displays an explicit startup notice instead of silently skipping the title. Launch from Games. Return pauses; hold Return to exit. Physical-device validation remains ongoing.
 
 Optional gems.dct: place beside q2app for original-manual screenshot-derived textures. Prepare on a host with tools/prepare_assets.py and your own IPG plus the exact approved title.dct; not the original full-resolution sprites.
 
-The custom title.dct is used only for the launch/title screen. menu.dct is ignored. Original menu art remains unresolved.
+The approved title.dct supplies the animated title and menu header. The scenic menu uses original board scenery; menu.dct is ignored. Exact original menu art remains unresolved.
 
 Volume uses Q2 Pod native requests where supported. Brightness uses temporary minimum dim; the firmware restores system brightness on exit. Original Game Music Auto is not yet supported.
 

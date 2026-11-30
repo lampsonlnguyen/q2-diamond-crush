@@ -1,17 +1,17 @@
-## Quick start (beta 3 and later)
-Install Diamond Crush from the App Store or release ZIP, then copy your own `Bejeweled 1.0.ipg` into `/.diamond-crush` on the SD card. Launch the game. The approved title and licensed Bondoki CC0 gem atlas are included. No separate gem preparation is needed. Existing valid original-derived `gems.dct` takes precedence if present; otherwise bundled `gems-cc0.dct` works automatically. Beta 5 also embeds the same verified CC0 atlas directly in the executable, so missing or corrupt external gem files cannot prevent play. Original music conversion is optional; original WAV cues are read from the IPG. Historical development notes below describe older builds that required separate gems.
+## Quick start
+Install Diamond Crush from the App Store or release ZIP, then copy your own `Bejeweled 1.0.ipg` into `/.diamond-crush` on the SD card. Launch the game. The approved title and licensed Bondoki CC0 gem atlas are included. No separate gem preparation is needed. Existing valid original-derived `gems.dct` takes precedence if present; otherwise bundled `gems-cc0.dct` works automatically. The executable also embeds the same verified CC0 atlas directly in the executable, so missing or corrupt external gem files cannot prevent play. Original music conversion is optional; original WAV cues are read from the IPG. Historical development notes below describe older builds that required separate gems.
 
 # Diamond Crush
 
 Native Bejeweled recreation for Q2 Pod, using Q2 Zuma / Carbon-66 Challenger Deep resource infrastructure. Supply your own original `Bejeweled 1.0.ipg`; no original game assets are distributed.
 
 ## Install
-Download the tested CI artifact from Actions (or a tagged prerelease), unzip the inner `q2-diamond-crush.zip`, copy `.diamond-crush` to the SD root, and put the IPG beside `q2app`. Launch Games > Diamond Crush. Includes 52px, 40px and 96px white transparent Home preview icons for Q2 Pod 1.9.6.
+Download the tested CI artifact from Actions (or an official tagged release), unzip the inner `q2-diamond-crush.zip`, copy `.diamond-crush` to the SD root, and put the IPG beside `q2app`. Launch Games > Diamond Crush. Includes 52px, 40px and 96px white transparent Home preview icons for Q2 Pod 1.9.6.
 
 Classic and Action modes, automatic saves, best scores, hints, sound effects, optional music. Use the wheel to move, Centre to select/swap, Return to pause. Touch two adjacent gems to swap. See [optional music setup](docs/music.md).
 
 ## Build
-`make check && make app && make preview`, then `./build.sh` and `python3 tools/check_package.py dist/q2-diamond-crush.zip`. Requires Clang, LLD, GCC, Python, zip and ALSA development files on Linux. Tag `v*` to run the prerelease workflow only after the exact approved title.dct is committed; the release validator requires it.
+`make check && make app && make preview`, then `./build.sh` and `python3 tools/check_package.py dist/q2-diamond-crush.zip`. Requires Clang, LLD, GCC, Python, zip and ALSA development files on Linux. Tag `vX.Y.Z` to run the official release workflow only after the exact approved title.dct is committed; the release validator requires it.
 
 ## Known limitations
 Manual-derived gem textures, approximate scoring and timing, hardware validation and performance measurements pending. No claims of exact iPod emulation or stable hardware release.
@@ -93,8 +93,8 @@ The [verified readable-resource audit](docs/readable-asset-audit.md) records act
 ## Bluetooth controllers (Q2 Pod 1.9.6 + Devices)
 Install [Devices](https://github.com/DiamondBond/q2-devices) from the Q2 Pod App Store. Diamond Crush declares `needs=devices`; Q2 Pod 1.9.6 installs the dependency with the game and manages the service. Pair a supported Bluetooth Classic controller in System settings → Bluetooth. The game binds `/tmp/q2-devices.pad` and reads Devices' `p BUTTONS LX LY RX RY LT RT` reports. D-pad or left stick moves in four directions (no row wrap); A selects a gem or menu item, then direction swaps an armed gem with its neighbor. B, View or Menu cancels/pauses/backs out. Xbox/Guide remains Q2 Pod Return, including firmware hold-to-exit. Clickwheel, touchscreen and native media routing remain intact. Direction presses are edge-triggered with stick hysteresis; release and press again for another cell. No automatic held repeats or Bluetooth LE/keyboard typing support. If the raw socket is occupied, native controls remain available; reboot after an unclean termination if a stale socket prevents raw binding. See [controller integration](docs/devices-controller.md).
 
-## Beta release automation
-The beta workflow supports an explicit `release/vX.Y.Z-beta.N` branch in addition to existing `v*` tags. The branch job runs the complete test suite and strict package check, then creates a new prerelease tag at the exact tested commit (never rewrites an existing tag). Normal main pushes only run CI. Beta notes are in [docs/beta-release-notes.md](docs/beta-release-notes.md). Q2 Pod 1.9.6+ and Devices are recommended; the exact approved title is bundled.
+## Official release automation
+The release workflow supports an explicit `release/vX.Y.Z` branch or a matching `vX.Y.Z` tag. It checks the executable version, runs the full test suite and package validation, then publishes a normal GitHub release marked latest. Branch builds create the tag at the exact tested commit and never rewrite an existing tag. Normal main pushes only run CI. Release notes are in [docs/release-notes.md](docs/release-notes.md); beta notes are retained as historical records.
 
 ## Beta 2: menu wheel navigation
 Q2 Pod 1.9.2 and 1.9.6 send signed raw wheel travel (200 units per turn), not discrete detent events. Menus now accumulate fractional travel at the existing five-unit threshold, cap each datagram to one row, discard excess on a completed step, stop at list boundaries instead of wrapping to Exit, and clear fractional state on reversal and navigation transitions. Board wheel motion retains its previous behavior. Up to 80 menu wheel events per launch are logged as `Menu wheel: page=... raw=... row=... remainder=...` for emulator/device comparison. Six production game-loop scenarios include the new menu regression. The previous user-provided 1.9.2 emulator run passed gameplay, save/restore and missing-resource handling; raw menu traces were unavailable, so the precise source of the inconsistent emulator deltas and actual hardware response still need confirmation.

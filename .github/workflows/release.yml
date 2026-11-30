@@ -2,7 +2,7 @@ name: Publish tested Q2 release
 on:
   push:
     tags: ['v*']
-    branches: ['release/v*-beta.*']
+    branches: ['release/v*']
 permissions:
   contents: read
 concurrency:
@@ -23,11 +23,15 @@ jobs:
             tag="$GITHUB_REF_NAME"
           else
             tag="${GITHUB_REF_NAME#release/}"
-            [[ "$GITHUB_REF_NAME" == "release/$tag" && "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+            [[ "$GITHUB_REF_NAME" == "release/$tag" && "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           fi
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
+      - name: Verify executable version matches release tag
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: grep -Fx "#define VERSION \"${RELEASE_TAG#v}\"" src/q2.c
       - run: sudo apt-get update && sudo apt-get install -y clang lld gcc make python3 python3-pil fonts-dejavu-core zip libasound2-dev
       - run: python3 -m unittest discover -s tools -p 'test_*.py'
       - run: make check && make app && make preview && make board-preview && make session-driver
@@ -38,7 +42,7 @@ jobs:
       - run: ./build.sh
       - run: python3 tools/check_package.py dist/q2-diamond-crush.zip --require-title
       - run: readelf -h -l -d build/q2-diamond-crush
-      - name: Publish verified prerelease
+      - name: Publish verified official release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,4 +60,4 @@ jobs:
             fi
             args=(--target "$GITHUB_SHA")
           fi
-          gh release create "$RELEASE_TAG" dist/q2-diamond-crush.zip "${args[@]}" --prerelease --title "Diamond Crush $RELEASE_TAG" --notes-file docs/beta-release-notes.md
+          gh release create "$RELEASE_TAG" dist/q2-diamond-crush.zip "${args[@]}" --latest --title "Diamond Crush $RELEASE_TAG" --notes-file docs/release-notes.md

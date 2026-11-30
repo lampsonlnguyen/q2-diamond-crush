@@ -1,0 +1,19 @@
+## Diamond Crush 1.2.0
+
+Official release for Q2 Pod 1.9.6 and later, incorporating the improvements from the 1.2.0 beta series.
+
+### What's new
+- Redesigned scenic menus using original IPG board scenery, the approved graphical logo, dark translucent panels and gold selection highlights with a gemstone marker.
+- Embedded verified CC0 gemstone atlas: missing or corrupted external gem files no longer prevent play. Existing valid player-derived art takes priority.
+- Improved clickwheel menu navigation, themed resource error screens and original readable game scenery, messages, score digits and sound cues.
+- Classic and Action modes, automatic saves and backup recovery, system/game audio selection, Bluetooth Classic controller integration via Devices, and Q2 Pod Home preview icons.
+- No changes to the saved-game format.
+
+### Installation
+1. Download q2-diamond-crush.zip and merge its .diamond-crush directory into the SD root.
+2. Place your own Bejeweled 1.0.ipg beside q2app. Keep existing saves, optional custom gems, music and audio settings.
+3. Install Devices via the Q2 Pod App Store if installing manually.
+4. Launch Games > Diamond Crush.
+
+### Validation and limitations
+Publishing requires host tests, nine game-loop scenarios, address/undefined-behavior sanitizer checks, MIPS compilation and strict package validation. The official release designation does not imply complete physical-device or Bluetooth certification. The menu is a new visual treatment, not an exact original menu reproduction; the default gems are licensed alternatives. Bluetooth LE-only controllers are not supported. Original game data is not redistributed.

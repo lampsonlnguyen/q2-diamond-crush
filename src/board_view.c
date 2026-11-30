@@ -18,6 +18,7 @@
 #include "memory_stats.h"
 static Tutorial lesson;
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 void music_stop(void);
@@ -256,11 +257,14 @@ static void checkpoint(Save *state,const Session *s,int hints){
  last_checkpoint=now_us();
 }
 static int title_ready;
-static int asset_notice(const char *body){
- title_unload();message("RESOURCE ERROR",body);
+static int asset_notice(ResourceNotice notice,const char *detail){
+ title_unload();title_ready=0;
+ logf_("Resource error: %s",detail);
+ menu_resource_notice(fb,notice);present(fb);present(fb);
  while(!quit_asked()){
   int k,a,b,c;
-  while(next_event(&k,&a,&b,&c))if(k=='k'&&a&&(b==K_RETURN||b==K_CENTRE))return 1;
+  for(unsigned i=0;i<64&&!quit_asked()&&next_event(&k,&a,&b,&c);i++)
+   if(k=='k'&&a&&(b==K_RETURN||b==K_CENTRE))return 1;
   sleep_us(50000);
  }
  return 1;
@@ -344,8 +348,16 @@ int game_main(void){
  if(!platform_audio_select(audio_system)){audio_system=0;platform_audio_select(0);logf_("Legacy launch: system music handoff unavailable");}
  int cues_loaded=0;
  uint64_t phase_start=now_us();
+ /* Distinguish a missing archive from one present but unreadable/invalid.
+  * Probe only the exact supported name; zip_open validates archive structure. */
+ FILE *probe=fopen("Bejeweled 1.0.ipg","rb");
+ if(!probe){
+  int missing=errno==ENOENT;
+  return asset_notice(missing?NOTICE_NO_IPG:NOTICE_WRONG_IPG,missing?"Bejeweled 1.0.ipg not found beside q2app":"Bejeweled 1.0.ipg could not be opened");
+ }
+ fclose(probe);
  Zip *z=zip_open("Bejeweled 1.0.ipg");
- if(!z)return asset_notice("Place Bejeweled 1.0.ipg beside q2app. Return to exit.");
+ if(!z)return asset_notice(NOTICE_WRONG_IPG,"Bejeweled 1.0.ipg has an invalid ZIP directory");
  logf_("IPG directory: %llu ms",(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  unsigned resource_size=0;uint8_t *resource_data=zip_read(z,"bejeweled_game2.ro",&resource_size);
  int ok=load_scene_with_secondary(z,1,resource_data,resource_size);
@@ -362,8 +374,8 @@ int game_main(void){
  logf_("Audio cues: %u PCM bytes, %llu ms",cues_bytes(),(unsigned long long)((now_us()-phase_start)/1000));phase_start=now_us();
  splash_frame();
  zip_close(z);
- if(!ok||!sprites_ok)return asset_notice("Original board or message sprites could not be decoded. Check your IPG. Return to exit.");
- if(!gems_ok)return asset_notice("Missing valid gem atlas. Install gems.dct or the optional gems-cc0.dct alternative. Return to exit.");
+ if(!ok||!sprites_ok)return asset_notice(NOTICE_WRONG_IPG,"Original board or message sprites could not be decoded");
+ if(!gems_ok)return asset_notice(NOTICE_NO_GEMS,"Missing valid gems.dct or optional gems-cc0.dct");
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
  logf_("Original menu atlas not recovered; using temporary menu fallback");
  splash_finish();
@@ -531,6 +543,10 @@ int game_main(void){
 }
 
 #ifdef DC_HOST_PREVIEW
+int board_notice_preview(unsigned notice){
+ if(notice>=NOTICE_COUNT)return 0;
+ menu_resource_notice(fb,(ResourceNotice)notice);present(fb);return 1;
+}
 /* Host-only capture of actual menus, without game assets or saved state. */
 int board_menu_preview(unsigned page,unsigned selected,int active){
  if(page>MENU_OPTIONS)return 0;

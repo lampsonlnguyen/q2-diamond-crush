@@ -48,6 +48,16 @@ def main():
             last=menu.read_bytes()
             assert first.startswith(b'P6\n375 320\n255\n') and len(first)==len(last) and first!=last
             assert subprocess.run([str(exe),'--menu',str(menu),str(page),str(count),str(active)],timeout=30).returncode!=0
+        # The production resource notice renderer needs no IPG, gems or title.
+        notice=root/'notice.ppm'
+        screens=set()
+        for i in range(3):
+            subprocess.run([str(exe),'--notice',str(notice),str(i)],check=True,timeout=30)
+            raw=notice.read_bytes()
+            assert raw.startswith(b'P6\n375 320\n255\n') and len(raw)==len(b'P6\n375 320\n255\n')+375*320*3
+            screens.add(raw)
+        assert len(screens)==3
+        assert subprocess.run([str(exe),'--notice',str(notice),'3'],timeout=30).returncode!=0
         out=root/'board.ppm'
         command=[str(exe),str(root),str(out),'42','0']
         # Normal rendering refuses absent/corrupt assets rather than falling back.

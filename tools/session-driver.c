@@ -21,6 +21,7 @@ typedef struct {uint64_t at;int k,a,b,c;} Event;
 enum { LONG_MOVES=96 };
 static Event events[2*LONG_MOVES+16];
 static unsigned event_count,event_at,full_frames,partial_frames,notices;
+static uint32_t expected_notice[VIEW_W*VIEW_H];
 static unsigned audio_calls,game_requests,system_requests;
 static int wanted_system=1,dimmed,scenario;
 static uint64_t clock_us=1000000,stop_at;
@@ -113,7 +114,7 @@ int main(int argc,char **argv){
  if(argc!=3||chdir(argv[1])||access(".dc-session-fixture",F_OK)||!access(save_path,F_OK)||!access("diamond-save.dat.bak",F_OK)||!access("audio-source.cfg",F_OK)){
   fprintf(stderr,"Refusing to run outside a fresh synthetic test fixture\n");return 2;
  }
- scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=5);
+ scenario=atoi(argv[2]);assert(scenario>=0&&scenario<=8);
  panel_pages_reset(&panel,0);
  Save initial={.active=1,.hints=1,.effects=192,.music=64,.best={0,0}},after={0};
  assert(session_start(&initial.session,scenario==1,scenario==3?long_seed():42));
@@ -198,8 +199,18 @@ int main(int argc,char **argv){
   }
   stop_at=2200000u+(uint64_t)LONG_MOVES*3000000u+15000000u;
  }else{
-  assert(!unlink("gems.dct"));
-  key(2000000,K_RETURN);
+  ResourceNotice notice=NOTICE_NO_GEMS;
+  if(scenario==2)assert(!unlink("gems.dct"));
+  else if(scenario==6){assert(!unlink("Bejeweled 1.0.ipg"));notice=NOTICE_NO_IPG;}
+  else if(scenario==7){
+   FILE *bad=fopen("Bejeweled 1.0.ipg","wb");assert(bad);
+   assert(fputs("not a zip",bad)>=0&&!fclose(bad));notice=NOTICE_WRONG_IPG;
+  }else{
+   /* Valid ZIP with wrong/missing RO members, prepared by Python fixture. */
+   notice=NOTICE_WRONG_IPG;
+  }
+  menu_resource_notice(expected_notice,notice);
+  key(2000000,scenario==6?K_CENTRE:K_RETURN);
   stop_at=3000000;
  }
  memory_log("host fixture start");
@@ -233,7 +244,8 @@ int main(int argc,char **argv){
   assert(full_frames>LONG_MOVES*20);
   printf("Long Classic: %u moves, level %u, %llu simulated seconds\n",LONG_MOVES,after.session.level,(unsigned long long)(clock_us/1000000u));
  }else{
-  assert(rc!=0&&after.active&&notices>0);
+  assert(rc!=0&&after.active&&notices==0&&seen_frame);
+  assert(!memcmp(last_frame,expected_notice,sizeof last_frame));
   same_board(&after.session.game,&initial.session.game);
   assert(after.session.bonus==initial.session.bonus&&after.music==64&&after.effects==192);
   assert(access("diamond-save.dat.bak",F_OK)!=0);

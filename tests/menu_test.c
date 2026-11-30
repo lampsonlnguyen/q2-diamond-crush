@@ -34,6 +34,15 @@ int main(void){
  menu_button(frame,"Exit",8,7,1,1);
  assert(frame[(menu_row_y(8,7)+19)*375+MENU_CENTER]==0xffffff);
  assert(frame[(MENU_LAST_Y+1)*375+MENU_CENTER]==0);
+ for(unsigned i=0;i<NOTICE_COUNT;i++){
+  menu_resource_notice(frame,(ResourceNotice)i);
+  assert(frame[160*375+2]!=0);
+  assert(frame[55*375+28]==0x52649c);
+  if(i){assert(memcmp(frame,plain,sizeof frame));}
+  memcpy(plain,frame,sizeof frame);
+ }
+ assert(menu_text_width("MISSING GEM TEXTURES",1)<MENU_WIDTH);
+ assert(menu_text_width("The gem atlas is missing or invalid.",0)<MENU_WIDTH);
  int rest=0;
  assert(menu_wheel(0,7,-5,&rest)==0&&rest==0);
  assert(menu_wheel(0,7,-200,&rest)==0&&rest==0);

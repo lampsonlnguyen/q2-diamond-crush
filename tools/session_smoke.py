@@ -26,9 +26,12 @@ def fixture(root):
 
 def main():
     exe=Path(sys.argv[1] if len(sys.argv)>1 else "build/session-driver").resolve()
-    for scenario in range(6):
+    for scenario in range(9):
         with tempfile.TemporaryDirectory(prefix="dc-session-") as tmp:
             root=Path(tmp);fixture(root)
+            if scenario==8:
+                with zipfile.ZipFile(root/"Bejeweled 1.0.ipg","w") as z:
+                    z.writestr("wrong-game.ro",b"not Bejeweled")
             subprocess.run([str(exe),str(root),str(scenario)],check=True,timeout=180)
-    print("Production game loop integration: 6 scenarios passed")
+    print("Production game loop integration: 9 scenarios passed")
 if __name__=="__main__": main()

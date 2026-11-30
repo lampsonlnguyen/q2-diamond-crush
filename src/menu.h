@@ -2,6 +2,8 @@
 #define DIAMOND_MENU_H
 #include <stdint.h>
 enum { MENU_CENTER=187, MENU_FIRST_Y=66, MENU_LAST_Y=284, MENU_STEP=26, MENU_ROW_H=24, MENU_LEFT=30, MENU_WIDTH=315, MENU_MAX_ROWS=8 };
+typedef enum { NOTICE_NO_IPG, NOTICE_WRONG_IPG, NOTICE_NO_GEMS, NOTICE_COUNT } ResourceNotice;
+void menu_resource_notice(uint32_t *dst,ResourceNotice notice);
 int menu_row_y(unsigned count,unsigned row);
 int menu_hit(unsigned count,int x,int y);
 /* Bounded menu navigation; separate from board wheel travel. */

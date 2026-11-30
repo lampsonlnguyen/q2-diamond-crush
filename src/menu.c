@@ -101,3 +101,52 @@ int menu_wheel(int row,unsigned count,int delta,int *remainder){
  }
  *remainder=total;return row;
 }
+
+/* The same navy palette, centered lettering and underline as the game menu.
+ * No original resources, title atlas, or additional image allocations needed.
+ * Small decorative diamond motifs are UI ornament, not substitute gem art. */
+void menu_resource_notice(uint32_t *dst,ResourceNotice notice){
+ if((unsigned)notice>=NOTICE_COUNT)return;
+ static const char *const headings[]={"NO BEJEWELED .IPG","WRONG .IPG","MISSING GEM TEXTURES"};
+ static const char *const lines[][4]={
+  {"Copy your Bejeweled 1.0.ipg","into this folder on the SD card:","Then start Diamond Crush again.",""},
+  {"The .ipg is not Bejeweled 1.0","or could not be read.","Copy a valid Bejeweled 1.0.ipg","into this folder:"},
+  {"The gem atlas is missing or invalid.","Copy a valid gems.dct into","this folder on the SD card:",""}
+ };
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  unsigned glow=(unsigned)(160-(y>160?y-160:160-y));
+  dst[y*W+x]=((13+glow/24)<<16)|((20+glow/18)<<8)|(46+glow/5);
+ }
+ /* Framed content inside the panel's safe area. */
+ for(int y=55;y<265;y++)for(int x=28;x<W-28;x++){
+  unsigned edge=x==28||x==W-29||y==55||y==264;
+  dst[y*W+x]=edge?0x52649c:blend(dst[y*W+x],0x11183b,110);
+ }
+ for(int x=44;x<W-44;x++){
+  dst[104*W+x]=0x52649c;dst[234*W+x]=0x52649c;
+ }
+ for(int y=-5;y<=5;y++)for(int x=-5;x<=5;x++){
+  int ax=x<0?-x:x,ay=y<0?-y:y;
+  if(ax+ay<=5){
+   uint32_t color=ax+ay==5?0xb9d3ff:y<0?0x8aaef1:0x4866ae;
+   dst[(104+y)*W+MENU_CENTER+x]=color;
+  }
+ }
+ menu_text(dst,"Diamond Crush",MENU_CENTER,27,0xe4eeff);
+ text(dst,headings[notice],MENU_CENTER,77,0xffffff,1);
+ if(notice==NOTICE_WRONG_IPG){
+  for(int i=0;i<4;i++)menu_text(dst,lines[notice][i],MENU_CENTER,117+i*19,0xe1e8ff);
+ }else{
+  menu_text(dst,lines[notice][0],MENU_CENTER,117,0xe1e8ff);
+  menu_text(dst,lines[notice][1],MENU_CENTER,136,0xe1e8ff);
+  if(notice==NOTICE_NO_IPG)menu_text(dst,lines[notice][2],MENU_CENTER,202,0xe1e8ff);
+  else menu_text(dst,lines[notice][2],MENU_CENTER,155,0xe1e8ff);
+ }
+ int path_y=notice==NOTICE_WRONG_IPG?198:notice==NOTICE_NO_GEMS?181:164;
+ int path_width=menu_text_width("/.diamond-crush",0)+24;
+ for(int y=path_y-1;y<path_y+21;y++)for(int x=MENU_CENTER-path_width/2;x<MENU_CENTER+(path_width+1)/2;x++)
+  dst[y*W+x]=0x293b70;
+ menu_text(dst,"/.diamond-crush",MENU_CENTER,path_y,0xffffff);
+ menu_text(dst,notice==NOTICE_NO_GEMS?"See diamond-crush.log":"Return or Centre to leave",MENU_CENTER,241,0xc3d2f5);
+ if(notice==NOTICE_NO_GEMS)menu_text(dst,"Return or Centre to leave",MENU_CENTER,275,0xc3d2f5);
+}

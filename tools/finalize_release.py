@@ -27,7 +27,8 @@ def finalize(package, title, output, expected_sha=None):
         raise ValueError("Exact approved title.dct required")
     # The user selected original-derived gems. Keep their installed atlas;
     # no CC0 fallback or player-owned original resources in this upgrade.
-    files = {n: d for n, d in files.items() if not n.startswith("gems-cc0")}
+    # Retain the licensed default atlas in public upgrade packages.
+    files = dict(files)
     files["title.dct"] = data
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:

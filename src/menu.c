@@ -111,7 +111,7 @@ void menu_resource_notice(uint32_t *dst,ResourceNotice notice){
  static const char *const lines[][4]={
   {"Copy your Bejeweled 1.0.ipg","into this folder on the SD card:","Then start Diamond Crush again.",""},
   {"The .ipg is not Bejeweled 1.0","or could not be read.","Copy a valid Bejeweled 1.0.ipg","into this folder:"},
-  {"The gem atlas is missing or invalid.","Copy a valid gems.dct into","this folder on the SD card:",""}
+  {"The game installation is incomplete.","Reinstall Diamond Crush from","the App Store or release ZIP.",""}
  };
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   unsigned glow=(unsigned)(160-(y>160?y-160:160-y));

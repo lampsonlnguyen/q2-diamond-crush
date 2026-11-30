@@ -38,7 +38,7 @@ class ReleaseFinalizeTest(unittest.TestCase):
             self.assertTrue(validate.call_args.kwargs["check"])
             with zipfile.ZipFile(self.out) as z:
                 self.assertIsNone(z.testzip())
-                self.assertEqual(set(z.namelist()),{a.PREFIX+n for n in a.REQUIRED|{"title.dct"}})
+                self.assertEqual(set(z.namelist()),{a.PREFIX+n for n in a.REQUIRED|{"title.dct","gems-cc0.dct","gems-cc0.json"}})
                 self.assertEqual(z.read(a.PREFIX+"q2-diamond-crush"),self.files["q2-diamond-crush"])
                 self.assertEqual(z.read(a.PREFIX+"title.dct"),self.title.read_bytes())
                 self.assertTrue(z.getinfo(a.PREFIX+"q2-diamond-crush").external_attr>>16&0o111)

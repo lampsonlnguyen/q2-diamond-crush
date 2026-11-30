@@ -1,3 +1,6 @@
+## Quick start (beta 3 and later)
+Install Diamond Crush from the App Store or release ZIP, then copy your own `Bejeweled 1.0.ipg` into `/.diamond-crush` on the SD card. Launch the game. The approved title and licensed Bondoki CC0 gem atlas are included. No separate gem preparation is needed. Existing valid original-derived `gems.dct` takes precedence if present; otherwise bundled `gems-cc0.dct` works automatically. Original music conversion is optional; original WAV cues are read from the IPG. Historical development notes below describe older builds that required separate gems.
+
 # Diamond Crush
 
 Native Bejeweled recreation for Q2 Pod, using Q2 Zuma / Carbon-66 Challenger Deep resource infrastructure. Supply your own original `Bejeweled 1.0.ipg`; no original game assets are distributed.

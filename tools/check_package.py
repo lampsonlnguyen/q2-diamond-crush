@@ -45,10 +45,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     else:
         assert "--require-title" not in sys.argv[2:], "Tagged release requires approved card/title.dct"
         print("WARNING: title.dct absent; install the separate approved title asset")
+    assert prefix+"gems-cc0.dct" in z.namelist(), "Every package must include the default gem atlas"
     if prefix+"gems-cc0.dct" in z.namelist():
         atlas=z.read(prefix+"gems-cc0.dct")
         meta=json.loads(z.read(prefix+"gems-cc0.json"))
         assert valid_gems(atlas) and meta["license"]=="CC0-1.0" and meta["author"]=="Bondoki"
-        assert meta["atlas_sha256"]==hashlib.sha256(atlas).hexdigest()
+        assert meta["atlas_sha256"]==hashlib.sha256(atlas).hexdigest()=="463e240b503429c55e38422a730ac7c1bde21f3e59786fcff48139e24efb9fdd", "Bundled atlas must match verified CC0 artwork"
     assert not any(n.lower().endswith((".ipg",".pcm",".m4a",".wav",".s16")) for n in z.namelist())
 print("Package and Q2 Pod 1.9.6 icons validated")

@@ -1,3 +1,5 @@
+QUICK START (beta 3+): Install the game, then copy your own Bejeweled 1.0.ipg into /.diamond-crush on the SD card. Start Diamond Crush. Title and licensed default gems are bundled. No gem preparation needed. Existing valid gems.dct is preferred, and music conversion remains optional.
+
 Copy .diamond-crush to the SD card root. Place your own Bejeweled 1.0.ipg inside it beside q2app. Copy title.dct from the approved landscape artwork pack into the same directory if it is not already included. A missing title file displays an explicit startup notice instead of silently skipping the title. Launch from Games. Return pauses; hold Return to exit. Alpha: hardware validation pending.
 
 Required gems.dct: place beside q2app for original-manual screenshot-derived textures. Prepare on a host with tools/prepare_assets.py and your own IPG plus the exact approved title.dct; not the original full-resolution sprites.

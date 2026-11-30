@@ -42,7 +42,7 @@ int main(void){
   memcpy(plain,frame,sizeof frame);
  }
  assert(menu_text_width("MISSING GEM TEXTURES",1)<MENU_WIDTH);
- assert(menu_text_width("The gem atlas is missing or invalid.",0)<MENU_WIDTH);
+ assert(menu_text_width("The game installation is incomplete.",0)<MENU_WIDTH);
  int rest=0;
  assert(menu_wheel(0,7,-5,&rest)==0&&rest==0);
  assert(menu_wheel(0,7,-200,&rest)==0&&rest==0);

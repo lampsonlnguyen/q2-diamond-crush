@@ -1,0 +1,20 @@
+{
+  "author": "Bondoki",
+  "title": "Rotating Gems for Match3",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/rotating-gems-for-match3",
+  "source": "https://opengameart.org/sites/default/files/gem_bomb_rainbow.png",
+  "source_sha256": "3694f0d79fde562e7bd0498dc620ffe1a399297a248753d5b961498cb55be9fc",
+  "atlas_sha256": "463e240b503429c55e38422a730ac7c1bde21f3e59786fcff48139e24efb9fdd",
+  "rows": {
+    "red": 12,
+    "green": 3,
+    "blue": 0,
+    "yellow": 18,
+    "purple": 9,
+    "orange": 6,
+    "white": 15
+  },
+  "notes": "First normal gem frame; cropped and resized. Alternative art, not original PopCap assets."
+}

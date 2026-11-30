@@ -35,7 +35,7 @@
 #include "card_controls.h"
 #include "pad_input.h"
 
-#define VERSION "1.2.0-beta.3"
+#define VERSION "1.2.0-beta.4"
 #define APP_DIR "/mnt/mmc/.diamond-crush"
 #define INPUT_SOCK "/tmp/q2-diamond-crush.input.sock"
 #define LOG_FILE "diamond-crush.log"

@@ -12,6 +12,8 @@ int menu_wheel(int row,unsigned count,int delta,int *remainder);
 int menu_text_width(const char *s,int uppercase);
 int menu_art_load(const char *path);
 int menu_art(uint32_t *dst);
+void menu_capture_logo(const uint32_t *src);
+void menu_background(uint32_t *dst,const uint32_t *scene);
 void menu_text(uint32_t *dst,const char *s,int cx,int y,uint32_t color);
 void menu_button(uint32_t *dst,const char *s,unsigned count,unsigned row,int selected,int enabled);
 #endif

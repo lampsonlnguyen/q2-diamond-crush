@@ -297,6 +297,7 @@ static void splash_finish(void){
  }
  int k,a,b,c;for(unsigned i=0;i<256&&next_event(&k,&a,&b,&c);i++){}
  logf_("Startup resources ready after %llu ms; releasing title graphics",(unsigned long long)((now_us()-title_started)/1000));
+ if(title_ready){title_header(fb);menu_capture_logo(fb);}
  title_unload();title_ready=0;
 }
 enum { MENU_MAIN=0, MENU_PAUSE, MENU_VOLUME, MENU_OPTIONS };
@@ -329,11 +330,9 @@ static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  return n;
 }
 static void menu_draw(int item,int hints,int page,int active){
- /* Custom landscape and logo are restricted to the title screen. The
-  * neutral menu fallback is temporary until original menu art is verified. */
- fill(0x131b48);menu_text(fb,"Diamond Crush",MENU_CENTER,16,0xffffff);
+ menu_background(fb,backdrop);
  const char *heading=page==MENU_PAUSE?"PAUSED":page==MENU_VOLUME?"VOLUME":page==MENU_OPTIONS?"OPTIONS":"";
- if(*heading)menu_text(fb,heading,MENU_CENTER,39,0xffffff);
+ if(*heading)menu_text(fb,heading,MENU_CENTER,43,0xffdfa0);
  MenuEntry entries[MENU_MAX_ROWS];unsigned count=menu_entries(entries,page,active,hints);
  for(unsigned i=0;i<count;i++)menu_button(fb,entries[i].label,count,i,(int)i==item,1);
  if(page==MENU_OPTIONS||page==MENU_VOLUME){
@@ -380,7 +379,7 @@ int game_main(void){
  if(!ok||!sprites_ok)return asset_notice(NOTICE_WRONG_IPG,"Original board or message sprites could not be decoded");
  if(!gems_ok)return asset_notice(NOTICE_NO_GEMS,"Missing valid gems.dct or optional gems-cc0.dct");
  effects=state.effects;music=state.music;cue_volume(effects);music_ready=0;
- logf_("Original menu atlas not recovered; using temporary menu fallback");
+ logf_("Original menu atlas not recovered; using scenic Diamond Crush menu");
  splash_finish();
  memory_log("title released");
  Session s={0};unsigned cursor=0,selected=0,touch_origin=64;int touch_x=0,touch_y=0;int armed=0,travel=0,menu_travel=0,dirty=1,menu=1,pause=0,item=0,hints=state.hints,help=0,page=MENU_MAIN,parent=MENU_MAIN,parent_item=0;

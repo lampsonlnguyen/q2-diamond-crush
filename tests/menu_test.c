@@ -25,14 +25,15 @@ int main(void){
  menu_button(frame,"Start Classic Game",7,0,1,1);
  menu_button(plain,"START CLASSIC GAME",7,0,0,1);
  int y=menu_row_y(7,0)+19,w=menu_text_width("Start Classic Game",1),x=MENU_CENTER-w/2;
- for(int j=0;j<320;j++)for(int i=0;i<375;i++){
-  unsigned at=j*375+i;
-  if(j==y&&i>=x&&i<x+w){assert(frame[at]==0xffffff);assert(plain[at]==0);}
-  else assert(frame[at]==plain[at]);
- }
+ assert(frame[y*375+x]==0xe8b85c);
+ assert(memcmp(frame,plain,sizeof frame));
+ for(int j=0;j<320;j++)for(int i=0;i<375;i++)
+  if(j<menu_row_y(7,0)||j>=menu_row_y(7,0)+24)assert(frame[j*375+i]==plain[j*375+i]);
+ menu_background(frame,0);
+ assert(frame[62*375+187]!=frame[63*375+187]);
  memset(frame,0,sizeof frame);
  menu_button(frame,"Exit",8,7,1,1);
- assert(frame[(menu_row_y(8,7)+19)*375+MENU_CENTER]==0xffffff);
+ assert(frame[(menu_row_y(8,7)+19)*375+MENU_CENTER]==0xe8b85c);
  assert(frame[(MENU_LAST_Y+1)*375+MENU_CENTER]==0);
  for(unsigned i=0;i<NOTICE_COUNT;i++){
   menu_resource_notice(frame,(ResourceNotice)i);

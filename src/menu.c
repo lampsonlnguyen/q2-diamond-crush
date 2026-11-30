@@ -5,6 +5,8 @@
 enum { W=375,H=320 };
 static uint32_t art[W*H];
 static int ready;
+static uint32_t logo[258*58];
+static int logo_ready;
 static uint32_t blend(uint32_t d,uint32_t s,unsigned a){
  unsigned b=255-a;
  return (((((d>>16)&255)*b+((s>>16)&255)*a)/255)<<16)
@@ -25,6 +27,28 @@ int menu_art_load(const char *path){
 int menu_art(uint32_t *dst){if(!ready)return 0;memcpy(dst,art,sizeof art);return 1;}
 static void dot(uint32_t *dst,int x,int y,uint32_t c,unsigned a){
  if(x>=0&&x<W&&y>=0&&y<H&&a)dst[y*W+x]=blend(dst[y*W+x],c,a);
+}
+void menu_capture_logo(const uint32_t *src){
+ for(int y=0;y<58;y++)memcpy(logo+y*258,src+y*W+(W-258)/2,258*sizeof *src);
+ logo_ready=1;
+}
+void menu_background(uint32_t *dst,const uint32_t *scene){
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  unsigned glow=(unsigned)(160-(y>160?y-160:160-y));
+  uint32_t base=((17+glow/12)<<16)|((13+glow/16)<<8)|(42+glow/5);
+  uint32_t c=scene?blend(base,scene[y*W+x],100):base;
+  if(x>=28&&x<W-28&&y>=62&&y<286)c=blend(c,0x100d29,205);
+  if(x>=28&&x<W-28&&(y==62||y==285))c=blend(c,0xc7a36a,170);
+  dst[y*W+x]=c;
+ }
+ if(logo_ready){
+  /* Fade the opaque title crop into the surrounding scene at its edges. */
+  for(int y=0;y<58;y++)for(int x=0;x<258;x++){
+   int edge=x<129?x:257-x;if(y<edge)edge=y;if(57-y<edge)edge=57-y;
+   unsigned a=edge>=8?255:(unsigned)edge*255/8;
+   dot(dst,(W-258)/2+x,y,logo[y*258+x],a);
+  }
+ }else menu_text(dst,"Diamond Crush",MENU_CENTER,16,0xffdfa0);
 }
 static unsigned letter(unsigned c,int uppercase){
  if(uppercase&&c>='a'&&c<='z')c-='a'-'A';
@@ -63,13 +87,23 @@ int menu_hit(unsigned count,int x,int y){
  * The actual font and underline color are not yet recovered. No new art. */
 void menu_button(uint32_t *dst,const char *s,unsigned count,unsigned row,int selected,int enabled){
  int y=menu_row_y(count,row);if(y<0)return;
- uint32_t color=enabled?0xffffff:0xb0b9d3;
+ uint32_t color=enabled?(selected?0xffe4a0:0xe9e5ff):0xb0b9d3;
+ if(selected){
+  for(int j=0;j<24;j++)for(int i=MENU_LEFT+8;i<MENU_LEFT+MENU_WIDTH-8;i++){
+   unsigned a=(unsigned)(12-(j>12?j-12:12-j))*7;
+   dot(dst,i,y+j,0x88603b,a);
+  }
+  for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){
+   int ax=i<0?-i:i,ay=j<0?-j:j;
+   if(ax+ay<=4)dot(dst,MENU_LEFT+15+i,y+9+j,j<0?0xffefb0:0xc18b42,255);
+  }
+ }
  text(dst,s,MENU_CENTER,y,color,1);
  if(selected){
   int width=menu_text_width(s,1);
   if(width>MENU_WIDTH-4)width=MENU_WIDTH-4;
   int x=MENU_CENTER-width/2;
-  for(int i=0;i<width;i++)dot(dst,x+i,y+19,color,255);
+  for(int i=0;i<width;i++)dot(dst,x+i,y+19,0xe8b85c,255);
  }
 }
 

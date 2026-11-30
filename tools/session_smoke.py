@@ -29,6 +29,9 @@ def main():
     for scenario in range(9):
         with tempfile.TemporaryDirectory(prefix="dc-session-") as tmp:
             root=Path(tmp);fixture(root)
+            if scenario==0:
+                # Exercise the production game loop without any external gem atlas.
+                (root/'gems.dct').unlink()
             if scenario==8:
                 with zipfile.ZipFile(root/"Bejeweled 1.0.ipg","w") as z:
                     z.writestr("wrong-game.ro",b"not Bejeweled")

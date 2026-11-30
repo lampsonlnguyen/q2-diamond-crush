@@ -9,6 +9,11 @@ Native Q2 Pod 1.9.6+ card game with original Bejeweled resource loading. This is
 - Q2 Pod 1.9.6 Home preview icons, game/system audio selection, save backup recovery and Action autosaves.
 - Native and MIPS builds, nine game-loop scenarios, address/undefined-behavior sanitizers, package integrity and exact title verification required by publishing workflow.
 
+### Beta 5 changes
+- Embed the same verified CC0 gemstones directly in the executable, so missing or corrupt external gem files cannot prevent gameplay. Valid player-derived gems still take priority, followed by the optional external CC0 atlas.
+- Test missing/corrupt files, pixel-identical fallback art, local override precedence and the real game loop without external gems.
+- Startup version updated to 1.2.0-beta.5. No game rules or title artwork changed.
+
 ### Beta 4 changes
 - Restore required upstream MIT copyright and license notice under its existing filename; fixes packaging after accidental deletion. No gameplay changes.
 - Startup version updated to 1.2.0-beta.4.

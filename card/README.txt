@@ -1,8 +1,8 @@
-QUICK START (beta 3+): Install the game, then copy your own Bejeweled 1.0.ipg into /.diamond-crush on the SD card. Start Diamond Crush. Title and licensed default gems are bundled. No gem preparation needed. Existing valid gems.dct is preferred, and music conversion remains optional.
+QUICK START (beta 5+): Install the game, then copy your own Bejeweled 1.0.ipg into /.diamond-crush on the SD card. Start Diamond Crush. Title and licensed default gems are bundled. No gem preparation needed. Existing valid gems.dct is preferred; if both gem files are missing or invalid, the executable uses its identical embedded CC0 atlas. Music conversion remains optional.
 
 Copy .diamond-crush to the SD card root. Place your own Bejeweled 1.0.ipg inside it beside q2app. Copy title.dct from the approved landscape artwork pack into the same directory if it is not already included. A missing title file displays an explicit startup notice instead of silently skipping the title. Launch from Games. Return pauses; hold Return to exit. Alpha: hardware validation pending.
 
-Required gems.dct: place beside q2app for original-manual screenshot-derived textures. Prepare on a host with tools/prepare_assets.py and your own IPG plus the exact approved title.dct; not the original full-resolution sprites.
+Optional gems.dct: place beside q2app for original-manual screenshot-derived textures. Prepare on a host with tools/prepare_assets.py and your own IPG plus the exact approved title.dct; not the original full-resolution sprites.
 
 The custom title.dct is used only for the launch/title screen. menu.dct is ignored. Original menu art remains unresolved.
 
@@ -10,7 +10,7 @@ Volume uses Q2 Pod native requests where supported. Brightness uses temporary mi
 
 Options > Audio Source: Game or System. System mode leaves music to Q2 Pod and mutes game sound. Requires firmware audio=2 support. The preference is saved independently of game saves. Touch/swipe or wheel/Centre controls the board while system music owns playback keys.
 
-A missing/invalid gem atlas or original sprite bank now shows an actionable error instead of drawing substitute assets. Return exits without overwriting the save.
+A missing/invalid external gem atlas falls back to embedded CC0 gems. A missing or invalid original sprite bank shows an actionable error. Return exits without overwriting the save.
 
 Optional alternative: gems-cc0.dct (Bondoki CC0) works when no valid local gems.dct is present. Local original-derived gems take priority. Keep the provenance JSON with the alternative atlas. Original IPG still required.
 
@@ -20,4 +20,4 @@ For a complete private installation ZIP use tools/assemble_private.py from the r
 
 Bluetooth controllers: Q2 Pod 1.9.6+ with Devices installed from App Store (needs=devices). Pair in System settings > Bluetooth. D-pad/left stick: move; A: select; direction while selected: swap; B/View/Menu: cancel/back/pause; Xbox: Return, hold to exit. Release/repress directions to move again. Bluetooth Classic supported by Devices; Bluetooth LE-only devices are not supported. Wheel and touch still work. If raw controller input is unavailable, restart Q2 and check Devices is installed.
 
-Resource notices use the game's menu style: NO BEJEWELED .IPG means the file is absent; WRONG .IPG means it is unreadable, damaged or missing required resources. MISSING GEM TEXTURES means gems.dct (or the optional alternative) is missing or invalid. Follow the on-screen SD folder instructions; press Return or Centre to leave. See diamond-crush.log for details.
+Resource notices use the game's menu style: NO BEJEWELED .IPG means the file is absent; WRONG .IPG means it is unreadable, damaged or missing required resources. The legacy MISSING GEM TEXTURES notice is retained for diagnostics; the embedded atlas now prevents missing external gem files from causing it. Follow the on-screen SD folder instructions; press Return or Centre to leave. See diamond-crush.log for details.

@@ -23,6 +23,7 @@ STRICT="-Wall -Wextra -Wno-unused-parameter -Werror"
 rm -rf build/obj
 mkdir -p build/obj
 python3 tools/menu_font.py build/menu_font.h
+python3 tools/embed_gems.py card/gems-cc0.dct build/builtin_gems.h
 python3 sysroot/stubs/gen.py build/stubs
 for src in src/*.c; do
     clang $COMMON -nostdlibinc -isystem sysroot/include $STRICT -c "$src" -o build/obj/$(basename "$src" .c).o

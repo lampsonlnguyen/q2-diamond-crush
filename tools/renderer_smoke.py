@@ -60,10 +60,14 @@ def main():
         assert subprocess.run([str(exe),'--notice',str(notice),'3'],timeout=30).returncode!=0
         out=root/'board.ppm'
         command=[str(exe),str(root),str(out),'42','0']
-        # Normal rendering refuses absent/corrupt assets rather than falling back.
-        assert subprocess.run(command,timeout=30).returncode!=0
+        # The compiled atlas works even when both external files are missing.
+        subprocess.run(command,check=True,timeout=30)
+        embedded=out.read_bytes()
         (root/'gems.dct').write_bytes(b'DCGEMS01'+b'\0'*12)
-        assert subprocess.run(command,timeout=30).returncode!=0
+        (root/'gems-cc0.dct').write_bytes(b'broken')
+        subprocess.run(command,check=True,timeout=30)
+        assert out.read_bytes()==embedded
+        (root/'gems-cc0.dct').unlink()
         # Synthetic fixtures only: seven distinct RGBA tiles.
         colors=[(230,20,20),(20,220,20),(20,20,230),(220,210,20),(180,20,200),(240,120,20),(230,230,230)]
         (root/'gems.dct').write_bytes(b'DCGEMS01'+b''.join(bytes((*rgb,0 if x<2 or y<2 or x>25 or y>25 else 128 if x==2 or y==2 else 255)) for rgb in colors for y in range(28) for x in range(28)))
@@ -86,6 +90,7 @@ def main():
         shutil.copyfile(pathlib.Path("card/gems-cc0.dct"),root/"gems-cc0.dct")
         subprocess.run(command,check=True,timeout=30)
         fallback=out.read_bytes()
+        assert fallback==embedded, "Embedded art must exactly match the packaged CC0 atlas"
         (root/"gems.dct").write_bytes(b"DCGEMS01"+b"".join(bytes((255-r,255-g,255-b,255))*784 for r,g,b in colors))
         subprocess.run(command,check=True,timeout=30)
         assert out.read_bytes()!=fallback

@@ -60,24 +60,27 @@ preview: build/menu_font.h
 
 CC ?= cc
 APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/gem_render.c src/hud.c src/idle_redraw.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c src/memory_stats.c src/pad_input.c
-app: build/menu_font.h
+app: build/menu_font.h build/builtin_gems.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2
 .PHONY: app board-preview
 
-board-preview: build/menu_font.h
+board-preview: build/menu_font.h build/builtin_gems.h
 	mkdir -p build
 	$(CC) -DDC_HOST_PREVIEW -std=gnu11 -O2 -Wall -Wextra -Isrc tools/board-preview.c $(filter-out src/q2.c src/sound.c,$(APP_SRC)) -lm -o build/board-preview
 
 build/menu_font.h: tools/menu_font.py
 	python3 tools/menu_font.py $@
 
+build/builtin_gems.h: tools/embed_gems.py card/gems-cc0.dct
+	python3 tools/embed_gems.py card/gems-cc0.dct $@
+
 .PHONY: session-driver
-session-driver: build/menu_font.h
+session-driver: build/menu_font.h build/builtin_gems.h
 	mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc tools/session-driver.c $(filter-out src/q2.c src/sound.c,$(APP_SRC)) -lm -o build/session-driver
 
 .PHONY: session-sanitize
-session-sanitize: build/menu_font.h
+session-sanitize: build/menu_font.h build/builtin_gems.h
 	mkdir -p build
 	clang -std=gnu11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined -Isrc tools/session-driver.c $(filter-out src/q2.c src/sound.c,$(APP_SRC)) -lm -o build/session-driver-sanitize

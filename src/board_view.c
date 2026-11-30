@@ -11,6 +11,7 @@
 #include "anim_clock.h"
 #include "tutorial.h"
 #include "gem_atlas.h"
+#include "../build/builtin_gems.h"
 #include "gem_render.h"
 #include "hud.h"
 #include "idle_redraw.h"
@@ -72,8 +73,10 @@ static GemRender gem_render;
 static int gem_init(void){
  if(gem_atlas_load("gems.dct",gem_cache)){gem_render_init(&gem_render,gem_cache);logf_("Loaded player-supplied gem textures");return 1;}
  if(gem_atlas_load("gems-cc0.dct",gem_cache)){gem_render_init(&gem_render,gem_cache);logf_("Loaded Bondoki CC0 alternative gem textures (not original)");return 1;}
- logf_("Missing or invalid local and CC0 gem textures; resource preparation required");
- return 0;
+ memcpy(gem_cache,builtin_gems,sizeof gem_cache);
+ gem_render_init(&gem_render,gem_cache);
+ logf_("Loaded embedded Bondoki CC0 fallback gem textures (not original)");
+ return 1;
 }
 static void gem_draw(unsigned v,int x,int y){
  gem_render_draw(&gem_render,fb,v,x,y,clip_x0,clip_y0,clip_x1,clip_y1);

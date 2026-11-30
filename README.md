@@ -1,5 +1,5 @@
 ## Quick start (beta 3 and later)
-Install Diamond Crush from the App Store or release ZIP, then copy your own `Bejeweled 1.0.ipg` into `/.diamond-crush` on the SD card. Launch the game. The approved title and licensed Bondoki CC0 gem atlas are included. No separate gem preparation is needed. Existing valid original-derived `gems.dct` takes precedence if present; otherwise bundled `gems-cc0.dct` works automatically. Original music conversion is optional; original WAV cues are read from the IPG. Historical development notes below describe older builds that required separate gems.
+Install Diamond Crush from the App Store or release ZIP, then copy your own `Bejeweled 1.0.ipg` into `/.diamond-crush` on the SD card. Launch the game. The approved title and licensed Bondoki CC0 gem atlas are included. No separate gem preparation is needed. Existing valid original-derived `gems.dct` takes precedence if present; otherwise bundled `gems-cc0.dct` works automatically. Beta 5 also embeds the same verified CC0 atlas directly in the executable, so missing or corrupt external gem files cannot prevent play. Original music conversion is optional; original WAV cues are read from the IPG. Historical development notes below describe older builds that required separate gems.
 
 # Diamond Crush
 
@@ -22,7 +22,7 @@ Copy `title.dct` from the supplied artwork pack beside `q2app`. The game uses th
 ## Original executable port (active direction)
 The existing native application is a compatibility prototype, not a faithful binary port. See [original execution plan](docs/original-executable-port.md) and run the read-only preflight tool before starting the upstream original-game runner.
 
-## Required local gem textures
+## Optional original-manual-derived gem textures (historical alpha setup)
 Run `python3 tools/prepare_gems.py 'Bejeweled 1.0.ipg' card/gems.dct --preview gems.png` (Pillow). Or generate the same file directly in the installed card folder. The source is the player's exact English manual screenshot, not the original sprite atlas; the mask and upsampling are recreated. The alpha renderer requires a valid atlas and no longer draws procedural substitute gems. No proprietary pixels are committed or included in public build packages. Original high-resolution atlas recovery remains outstanding.
 
 ## Fidelity policy

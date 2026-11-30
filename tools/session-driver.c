@@ -145,6 +145,15 @@ int main(int argc,char **argv){
  }else if(scenario==1){
   key(2000000,K_CENTRE);
   stop_at=14000000; /* Observe 10s autosave before forced exit. */
+ }else if(scenario==2){
+  /* Both external atlases are corrupt: embedded fallback must still play. */
+  FILE *bad=fopen("gems.dct","wb");assert(bad&&fputs("bad",bad)>=0&&!fclose(bad));
+  bad=fopen("gems-cc0.dct","wb");assert(bad&&fputs("bad",bad)>=0&&!fclose(bad));
+  unsigned a,b;assert(game_hint(&expected.game,&a,&b));
+  assert(session_swap(&expected,a,b,0)==1);
+  key(2000000,K_CENTRE);
+  touch(2200000,'d',a);touch(2250000,'u',b);
+  stop_at=6000000;
  }else if(scenario==5){
   /* Main menu: reverse at first row must not select Exit; coalesced
    * reports move one row; fragmented travel makes exactly one step.
@@ -199,9 +208,8 @@ int main(int argc,char **argv){
   }
   stop_at=2200000u+(uint64_t)LONG_MOVES*3000000u+15000000u;
  }else{
-  ResourceNotice notice=NOTICE_NO_GEMS;
-  if(scenario==2)assert(!unlink("gems.dct"));
-  else if(scenario==6){assert(!unlink("Bejeweled 1.0.ipg"));notice=NOTICE_NO_IPG;}
+  ResourceNotice notice=NOTICE_WRONG_IPG;
+  if(scenario==6){assert(!unlink("Bejeweled 1.0.ipg"));notice=NOTICE_NO_IPG;}
   else if(scenario==7){
    FILE *bad=fopen("Bejeweled 1.0.ipg","wb");assert(bad);
    assert(fputs("not a zip",bad)>=0&&!fclose(bad));notice=NOTICE_WRONG_IPG;
@@ -233,7 +241,7 @@ int main(int argc,char **argv){
   assert(rc==0&&after.active&&!after.session.action&&after.hints==0);
   same_board(&after.session.game,&expected.game);
   assert(after.best[0]==expected.game.score&&after.music==64&&after.effects==192&&audio_calls==1);
- }else if(scenario==4){
+ }else if(scenario==4||scenario==2){
   assert(rc==0&&after.active&&!after.session.action);
   same_board(&after.session.game,&expected.game);
   assert(after.best[0]==expected.game.score);

@@ -162,6 +162,7 @@ int menu_wheel(int row,unsigned count,int delta,int *remainder){
   *remainder=0;return row;
  }
  int steps=wheel_steps(delta,remainder);
+ if(!steps)return row;
  int next=row+steps;
  if(next<=0){*remainder=0;return 0;}
  if(next>=(int)count-1){*remainder=0;return (int)count-1;}

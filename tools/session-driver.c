@@ -131,8 +131,8 @@ int main(int argc,char **argv){
   key(2000000,K_CENTRE); /* Continue recovered session. */
   touch(2200000,'d',a);touch(2250000,'u',b);
   key(5000000,K_RETURN); /* Pause. */
-  add(5070000,'w',5,0,0); /* Select Volume from Resume. */
-  add(5100000,'w',5,0,0); /* Select Options. */
+  add(5070000,'w',28,0,0); /* Select Volume from Resume. */
+  add(5100000,'w',28,0,0); /* Select Options. */
   key(5200000,K_CENTRE);
   key(5400000,K_CENTRE); /* System -> Game. */
   key(5700000,K_CENTRE); /* Game -> System. */
@@ -159,19 +159,19 @@ int main(int argc,char **argv){
    * reports move one row; fragmented travel makes exactly one step.
    * Navigate Continue->Classic->Action->Volume->Options, change hints,
    * return to the same Options row, reverse to Continue and resume. */
-  add(2000000,'w',-5,0,0);
-  add(2100000,'w',30,0,0);
-  add(2200000,'w',3,0,0);
-  add(2300000,'w',2,0,0);
-  add(2400000,'w',200,0,0);
-  add(2500000,'w',5,0,0);
+  add(2000000,'w',-28,0,0);
+  add(2100000,'w',28,0,0);
+  add(2200000,'w',16,0,0);
+  add(2300000,'w',12,0,0);
+  add(2400000,'w',28,0,0);
+  add(2500000,'w',28,0,0);
   key(2600000,K_CENTRE);
   tap_row(2700000,6,4);
   key(2800000,K_RETURN);
-  add(2900000,'w',-30,0,0);
-  add(3000000,'w',-5,0,0);
-  add(3100000,'w',-5,0,0);
-  add(3200000,'w',-5,0,0);
+  add(2900000,'w',-28,0,0);
+  add(3000000,'w',-28,0,0);
+  add(3100000,'w',-28,0,0);
+  add(3200000,'w',-28,0,0);
   key(3300000,K_CENTRE);
   /* Verify Continue really entered the board, not merely that the
    * settings checkpoint survived while still in the menu. */

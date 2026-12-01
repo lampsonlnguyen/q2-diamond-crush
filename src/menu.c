@@ -1,6 +1,8 @@
 #include "menu.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
 #include "../build/menu_font.h"
 enum { W=375,H=320 };
 static uint32_t art[W*H];
@@ -115,25 +117,55 @@ int menu_move(int row,unsigned count,int direction){
  if(direction>0&&row+1<(int)count)return row+1;
  return row;
 }
+/* Q2 Pod playback.c: 28 raw units at 50%, fixed-point sixteenths. */
+static int wheel_units=28*16;
+static char *trim(char *s){
+ while(isspace((unsigned char)*s))s++;
+ char *end=s+strlen(s);
+ while(end>s&&isspace((unsigned char)end[-1]))*--end=0;
+ return s;
+}
+int wheel_config_load(const char *path){
+ int pct=50,in_section=0;
+ FILE *f=fopen(path,"r");
+ if(f){
+  char line[512];
+  while(fgets(line,sizeof line,f)){
+   char *p=trim(line);
+   if(*p=='['){in_section=!strcmp(p,"[Q2POD]");continue;}
+   if(!in_section)continue;
+   char *eq=strchr(p,'=');if(!eq)continue;
+   *eq=0;if(strcmp(trim(p),"WHEELSENSITIVITY"))continue;
+   char *v=trim(eq+1),canonical[16];int n=atoi(v);
+   snprintf(canonical,sizeof canonical,"%d",n);
+   if(n>=10&&n<=200&&n%10==0&&!strcmp(v,canonical))pct=n;
+   break;
+  }
+  fclose(f);
+ }
+ wheel_units=(28*16*50+pct/2)/pct;
+ return pct;
+}
+int wheel_steps(int delta,int *remainder){
+ if(delta>200)delta=200;
+ if(delta< -200)delta=-200;
+ if((delta<0&&*remainder>0)||(delta>0&&*remainder<0))*remainder=0;
+ int total=*remainder+delta*16;
+ int steps=total/wheel_units;
+ *remainder=total%wheel_units;
+ return steps;
+}
 int menu_wheel(int row,unsigned count,int delta,int *remainder){
- /* Q2 Pod sends signed accumulated raw travel (200 units/turn), not
-  * one datagram per physical detent. Retain small fractional motion,
-  * but never skip several rows from a single coalesced report. */
  if(!count||count>MENU_MAX_ROWS){*remainder=0;return 0;}
  row=menu_move(row,count,0);
- if(!delta)return row;
  if((row==0&&delta<0)||(row==(int)count-1&&delta>0)){
   *remainder=0;return row;
  }
- if(delta>5)delta=5;
- if(delta< -5)delta=-5;
- /* On reversal do not require motion to cancel old fractional travel. */
- if((delta<0&&*remainder>0)||(delta>0&&*remainder<0))*remainder=0;
- int total=*remainder+delta;
- if(total>=5||total<=-5){
-  *remainder=0;return menu_move(row,count,total>0?1:-1);
- }
- *remainder=total;return row;
+ int steps=wheel_steps(delta,remainder);
+ int next=row+steps;
+ if(next<=0){*remainder=0;return 0;}
+ if(next>=(int)count-1){*remainder=0;return (int)count-1;}
+ return next;
 }
 
 /* The same navy palette, centered lettering and underline as the game menu.

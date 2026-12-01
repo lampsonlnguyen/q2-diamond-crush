@@ -8,6 +8,8 @@ int menu_row_y(unsigned count,unsigned row);
 int menu_hit(unsigned count,int x,int y);
 /* Bounded menu navigation; separate from board wheel travel. */
 int menu_move(int row,unsigned count,int direction);
+int wheel_config_load(const char *path);
+int wheel_steps(int delta,int *remainder);
 int menu_wheel(int row,unsigned count,int delta,int *remainder);
 int menu_text_width(const char *s,int uppercase);
 int menu_art_load(const char *path);

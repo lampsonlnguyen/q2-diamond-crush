@@ -343,6 +343,7 @@ static void menu_draw(int item,int hints,int page,int active){
 }
 int game_main(void){
  splash_begin();
+ logf_("Q2 Pod wheel sensitivity: %d%%",wheel_config_load("/mnt/data/config.ini"));
  Save state={.hints=1,.effects=192,.music=64};
  int saved=save_read("diamond-save.dat",&state);
  if(saved==SAVE_BACKUP)logf_("Recovered last valid backup checkpoint");
@@ -417,12 +418,9 @@ int game_main(void){
       menu_wheel_logs++;
      }
     }else{
-     if(a>200)a=200;
-     if(a< -200)a=-200;
-     travel+=a;
+     int steps=wheel_steps(a,&travel);
      unsigned old_cursor=cursor;
-     while(travel>=5){cursor=(cursor+1)%64;travel-=5;}
-     while(travel<=-5){cursor=(cursor+63)%64;travel+=5;}
+     cursor=(unsigned)(((int)cursor+steps+64)%64);
      if(cursor!=old_cursor)dirty=1;
     }
    }

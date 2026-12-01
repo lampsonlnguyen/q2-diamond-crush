@@ -1,3 +1,9 @@
+## Diamond Crush 1.2.1
+
+- Match Q2 Pod's System settings > Controls > Wheel sensitivity (10–200%, default 50%) for menus and the game board. Read Q2POD WHEELSENSITIVITY from /mnt/data/config.ini at launch.
+- Use the firmware's fixed-point travel threshold, preserve fractional movement, reset on reversal and retain bounded menu navigation. No list acceleration on the small game menus or board.
+- Touch and controller behavior unchanged. Physical-device sensitivity comparison remains pending.
+
 ## Diamond Crush 1.2.0
 
 Official release for Q2 Pod 1.9.6 and later, incorporating the improvements from the 1.2.0 beta series.

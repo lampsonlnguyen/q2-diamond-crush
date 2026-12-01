@@ -45,20 +45,21 @@ int main(void){
  assert(menu_text_width("MISSING GEM TEXTURES",1)<MENU_WIDTH);
  assert(menu_text_width("The game installation is incomplete.",0)<MENU_WIDTH);
  int rest=0;
- assert(menu_wheel(0,7,-5,&rest)==0&&rest==0);
- assert(menu_wheel(0,7,-200,&rest)==0&&rest==0);
- assert(menu_wheel(0,7,30,&rest)==1&&rest==0);
- assert(menu_wheel(1,7,3,&rest)==1&&rest==3);
- assert(menu_wheel(1,7,2,&rest)==2&&rest==0);
- assert(menu_wheel(2,7,4,&rest)==2&&rest==4);
- assert(menu_wheel(2,7,-1,&rest)==2&&rest==-1);
- assert(menu_wheel(2,7,-4,&rest)==1&&rest==0);
- assert(menu_wheel(6,7,200,&rest)==6&&rest==0);
- assert(menu_wheel(6,7,-200,&rest)==5&&rest==0);
- assert(menu_wheel(0,8,2147483647,&rest)==1&&rest==0);
- assert(menu_wheel(1,8,(-2147483647-1),&rest)==0&&rest==0);
+ assert(wheel_config_load("/nonexistent/q2-config")==50);
+ assert(menu_wheel(0,7,-28,&rest)==0&&rest==0);
+ assert(menu_wheel(0,7,27,&rest)==0&&rest==432);
+ assert(menu_wheel(0,7,1,&rest)==1&&rest==0);
+ assert(menu_wheel(1,7,56,&rest)==3&&rest==0);
+ assert(menu_wheel(3,7,20,&rest)==3&&rest==320);
+ assert(menu_wheel(3,7,-10,&rest)==3&&rest==-160);
+ assert(menu_wheel(3,7,-18,&rest)==2&&rest==0);
+ assert(menu_wheel(2,7,2147483647,&rest)==6&&rest==0);
+ assert(menu_wheel(6,7,(-2147483647-1),&rest)==0&&rest==0);
+ assert(menu_wheel(0,0,28,&rest)==0&&rest==0);
+ assert(wheel_steps(27,&rest)==0&&wheel_steps(1,&rest)==1);
+ assert(wheel_steps(-56,&rest)==-2);
  assert(menu_move(0,7,-1)==0&&menu_move(6,7,1)==6);
  assert(menu_move(2,7,1)==3&&menu_move(3,7,-1)==2);
- assert(menu_wheel(0,0,5,&rest)==0&&rest==0);
+
  return 0;
 }

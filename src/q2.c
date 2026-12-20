@@ -368,6 +368,8 @@ int main(int argc, char **argv) {
     snprintf(dir, sizeof dir, "%s", argv[0]);
     char *slash = strrchr(dir, '/');
     if (slash) *slash = 0;
+    else if (getenv("Q2_APP_DIR") && *getenv("Q2_APP_DIR"))   /* Q2 Pod 2.x: .<id> or .q2/apps/<id> */
+        snprintf(dir, sizeof dir, "%s", getenv("Q2_APP_DIR"));
     else snprintf(dir, sizeof dir, "%s", APP_DIR);
     if (chdir(dir)) { perror("App directory"); return 1; }
     if (freopen(LOG_FILE, "w", stdout)) setvbuf(stdout, 0, _IONBF, 0);

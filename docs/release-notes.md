@@ -3,6 +3,8 @@
 - Match Q2 Pod's System settings > Controls > Wheel sensitivity (10–200%, default 50%) for menus and the game board. Read Q2POD WHEELSENSITIVITY from /mnt/data/config.ini at launch.
 - Use the firmware's fixed-point travel threshold, preserve fractional movement, reset on reversal and retain bounded menu navigation. No list acceleration on the small game menus or board.
 - Touch and controller behavior unchanged. Physical-device sensitivity comparison remains pending.
+- Works from either app folder: on Q2 Pod 2.0.6 and later the App Store can keep Diamond Crush in `.q2/apps/diamond-crush/` instead of `.diamond-crush/` at the card's root (`relocatable=1`). Your IPG, gem art and saves move with it.
+- Fixes the Q2 build, which had stopped linking since the wheel-sensitivity change (`isspace` was missing from the link stubs), so 1.2.1 could not be published until now.
 
 ## Diamond Crush 1.2.0
 

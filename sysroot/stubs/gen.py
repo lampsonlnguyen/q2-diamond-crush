@@ -19,7 +19,7 @@ LIBS = {
             closedir exit fflush fgetc ferror fileno fsync fgets memchr puts fprintf fputc fputs fread free freopen fscanf fseek ftell fwrite
             getenv ioctl isspace malloc memcmp memcpy memmove memset mmap munmap perror open opendir printf read readdir
             realloc recv rename setvbuf signal snprintf socket sscanf strcasecmp strchr strcmp strcpy
-            strlen strncmp strrchr strstr strtol unlink usleep vfprintf'''.split(),
+            strlen strncmp strrchr strspn strstr strtol unlink usleep vfprintf'''.split(),
     },
     'libpthread.so.0': {'data': [], 'versioned': {'GLIBC_2.2': ['pthread_create']},
                         'text': 'pthread_mutex_lock pthread_mutex_unlock pthread_timedjoin_np'.split()},

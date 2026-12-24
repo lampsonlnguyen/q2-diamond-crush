@@ -1,4 +1,5 @@
 import struct,sys,zipfile,zlib,json,hashlib
+from pathlib import Path
 from prepare_assets import valid_title,valid_gems
 with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
@@ -8,6 +9,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert len(z.namelist())==len(set(z.namelist())), "duplicate package entries"
     for name in z.namelist():
         assert name.startswith(prefix) and ".." not in name.split("/") and "\\" not in name, name
+    tables={p.stem for p in (Path(__file__).parent.parent/"lang").glob("*.tsv")}
+    packed={n[len(prefix+"lang/"):-4] for n in z.namelist() if n.startswith(prefix+"lang/")}
+    assert len(tables)==33 and packed==tables|{"ascii"}, "languages missing"
     manifest=dict(line.split("=",1) for line in z.read(prefix+"q2app").decode().splitlines() if "=" in line)
     assert manifest.get("name")=="Diamond Crush" and manifest.get("game")=="1" and manifest.get("audio")=="2", "audio2 manifest required"
     assert manifest.get("root")!="1"

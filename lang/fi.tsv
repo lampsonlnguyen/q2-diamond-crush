@@ -1,0 +1,57 @@
+# Suomi
+excellent-0	Excellent!	Loistavaa!
+game-over-1	Game Over	Peli ohi
+final-score-2	Final score	Lopputulos
+centre-main-menu-3	Centre: main menu	Keski: Päävalikko
+practice-complete-4	Practice complete	Harjoitus suoritettu
+go-5	Go!	Nyt!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	Vaihda korostetun naapurin kanssa
+select-a-highlighted-gem-7	Select a highlighted gem	Valitse korostettu jalokivi
+now-find-another-match-of-th-8	Now find another match of three	Etsi nyt toinen kolmen sarja
+well-done-centre-to-return-9	Well done! Centre to return	Hyvin tehty! Keski: takaisin
+set-effects-volume-u-10	Set Effects Volume: %u%%	Tehosteiden voimakkuus: %u%%
+game-music-s-11	Game Music: %s	Pelimusiikki: %s
+on-12	On	Päällä
+off-13	Off	Pois
+raise-volume-d-14	Raise Volume: %d%%	Kovemmalle: %d%%
+volume-system-15	Volume: System	Äänenvoimakkuus: Järjestelmä
+brightness-s-16	Brightness: %s	Kirkkaus: %s
+minimum-17	Minimum	Pienin
+system-18	System	Järjestelmä
+continue-game-19	Continue Game	Jatka peliä
+resume-game-20	Resume Game	Jatka peliä
+start-classic-game-21	Start Classic Game	Uusi peli: Klassinen
+start-action-game-22	Start Action Game	Uusi peli: Toiminta
+volume-23	Volume	Äänenvoimakkuus
+options-24	Options	Asetukset
+help-25	Help	Ohje
+high-scores-26	High Scores	Parhaat tulokset
+exit-27	Exit	Lopeta
+main-menu-28	Main Menu	Päävalikko
+lower-volume-29	Lower Volume	Hiljemmalle
+back-30	Back	Takaisin
+audio-source-system-31	Audio Source: System	Äänilähde: Q2:n musiikki
+audio-source-game-32	Audio Source: Game	Äänilähde: Peli
+show-hints-on-33	Show Hints: On	Vihjeet: Päällä
+show-hints-off-34	Show Hints: Off	Vihjeet: Pois
+paused-35	PAUSED	Tauolla
+volume-36	VOLUME	Äänenvoimakkuus
+options-37	OPTIONS	Asetukset
+high-scores-38	HIGH SCORES	Parhaat tulokset
+classic-39	Classic	Klassinen
+action-40	Action	Toiminta
+switching-audio-41	Switching audio...	Vaihdetaan ääntä...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	Ääni ei ole käytettävissä
+system-music-game-sounds-mut-43	System music; game sounds muted	Pelin ääni: Mykistetty
+music-files-not-installed-44	Music files not installed	Ei musiikkitiedostoja
+level-u-45	Level %u	Taso %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	Pelitiedostoa ei löydy
+wrong-ipg-47	WRONG .IPG	Väärä tai viallinen pelitiedosto
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	Kopioi alkuperäinen pelitiedostosi
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	tähän SD-kortin kansioon:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	Käynnistä peli sitten uudelleen
+see-diamond-crush-log-51	See diamond-crush.log	Tiedot: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	Keski: poistu
+not-enough-memory-53	NOT ENOUGH MEMORY	Muisti ei riitä
+close-other-apps-and-try-aga-54	Close other apps and try again.	Sulje muut sovellukset ja yritä uudelleen
+missing-gem-textures-55	MISSING GEM TEXTURES	Asenna peli uudelleen

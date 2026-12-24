@@ -1,3 +1,8 @@
+## Diamond Crush 1.3.0
+
+- **Languages:** the game now shows the language Q2 Pod is set to, in 33 languages besides English: menus, options, the practice lesson and error screens. There is nothing to set up, and English looks exactly as before.
+- Words drawn as pictures in your own game file (Excellent, Game Over) stay in English. The translations have not been checked by native speakers of every language; `lang/README.md` says how to correct one.
+
 ## Diamond Crush 1.2.1
 
 - Match Q2 Pod's System settings > Controls > Wheel sensitivity (10–200%, default 50%) for menus and the game board. Read Q2POD WHEELSENSITIVITY from /mnt/data/config.ini at launch.

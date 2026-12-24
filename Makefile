@@ -1,4 +1,8 @@
-check: build/menu_font.h
+check-lang:
+	python3 tools/langpack.py check
+	cc -std=gnu11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc tests/lang_check.c src/q2_lang.c -o /tmp/q2-diamond-crush-lang-check
+	/tmp/q2-diamond-crush-lang-check lang
+check: check-lang build/menu_font.h
 	cc -Wall -Wextra -Werror -Isrc tests/ro_test.c src/ro.c -o /tmp/q2-diamond-crush-ro-test
 	/tmp/q2-diamond-crush-ro-test
 	cc -Wall -Wextra -Werror -Isrc tests/bejeweled_test.c src/ro.c -o /tmp/q2-diamond-crush-palette-test
@@ -13,7 +17,7 @@ check: build/menu_font.h
 	/tmp/q2-diamond-crush-save-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/title_test.c src/title.c -o /tmp/q2-diamond-crush-title-test
 	/tmp/q2-diamond-crush-title-test
-	cc -Wall -Wextra -Werror -Isrc tests/menu_test.c src/menu.c -o /tmp/q2-diamond-crush-menu-test
+	cc -Wall -Wextra -Werror -Isrc tests/menu_test.c src/menu.c src/say.c src/q2_lang.c -o /tmp/q2-diamond-crush-menu-test
 	/tmp/q2-diamond-crush-menu-test
 	cc -std=c11 -Wall -Wextra -Werror -Isrc tests/board_input_test.c src/board_input.c -o /tmp/q2-diamond-crush-input-test
 	/tmp/q2-diamond-crush-input-test
@@ -56,10 +60,10 @@ preview: build/menu_font.h
 	cc -Wall -Wextra -Werror -Isrc tools/plane-preview.c src/ro.c -o build/plane-preview
 	cc -Wall -Wextra -Werror -Isrc tools/sprite-preview.c src/ro.c -o build/sprite-preview
 	cc -Wall -Wextra -Werror -Isrc tools/title-preview.c src/title.c -o build/title-preview
-.PHONY: check preview
+.PHONY: check check-lang preview
 
 CC ?= cc
-APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/gem_render.c src/hud.c src/idle_redraw.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c src/memory_stats.c src/pad_input.c
+APP_SRC = src/q2.c src/gfx.c src/zip.c src/ro.c src/game.c src/board_view.c src/mode.c src/sound.c src/cues.c src/save.c src/title.c src/menu.c src/original.c src/board_input.c src/tutorial.c src/gem_atlas.c src/gem_render.c src/hud.c src/idle_redraw.c src/panel.c src/pcm.c src/pcm_stream.c src/board_layout.c src/anim_clock.c src/card_controls.c src/audio_route.c src/memory_stats.c src/pad_input.c src/say.c src/q2_lang.c
 app: build/menu_font.h build/builtin_gems.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -O2 -Wall -Wextra -Isrc $(APP_SRC) $(LDFLAGS) -o build/q2-diamond-crush $(LDLIBS) -lm -pthread -l:libasound.so.2

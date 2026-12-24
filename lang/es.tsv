@@ -1,0 +1,57 @@
+# Español
+excellent-0	Excellent!	¡Excelente!
+game-over-1	Game Over	Fin del juego
+final-score-2	Final score	Puntuación final
+centre-main-menu-3	Centre: main menu	Centro: Menú principal
+practice-complete-4	Practice complete	Práctica completada
+go-5	Go!	¡Ya!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	Cámbiala por la gema vecina resaltada
+select-a-highlighted-gem-7	Select a highlighted gem	Elige una gema resaltada
+now-find-another-match-of-th-8	Now find another match of three	Ahora busca otras tres iguales
+well-done-centre-to-return-9	Well done! Centre to return	¡Bien hecho! Centro: volver
+set-effects-volume-u-10	Set Effects Volume: %u%%	Volumen de efectos: %u%%
+game-music-s-11	Game Music: %s	Música del juego: %s
+on-12	On	Activado
+off-13	Off	Desactivado
+raise-volume-d-14	Raise Volume: %d%%	Subir volumen: %d%%
+volume-system-15	Volume: System	Volumen: Sistema
+brightness-s-16	Brightness: %s	Brillo: %s
+minimum-17	Minimum	Mínimo
+system-18	System	Sistema
+continue-game-19	Continue Game	Continuar partida
+resume-game-20	Resume Game	Continuar partida
+start-classic-game-21	Start Classic Game	Partida nueva: Clásico
+start-action-game-22	Start Action Game	Partida nueva: Acción
+volume-23	Volume	Volumen
+options-24	Options	Opciones
+help-25	Help	Ayuda
+high-scores-26	High Scores	Mejores puntuaciones
+exit-27	Exit	Salir
+main-menu-28	Main Menu	Menú principal
+lower-volume-29	Lower Volume	Bajar volumen
+back-30	Back	Atrás
+audio-source-system-31	Audio Source: System	Fuente de sonido: Música del Q2
+audio-source-game-32	Audio Source: Game	Fuente de sonido: Juego
+show-hints-on-33	Show Hints: On	Pistas: Activado
+show-hints-off-34	Show Hints: Off	Pistas: Desactivado
+paused-35	PAUSED	En pausa
+volume-36	VOLUME	Volumen
+options-37	OPTIONS	Opciones
+high-scores-38	HIGH SCORES	Mejores puntuaciones
+classic-39	Classic	Clásico
+action-40	Action	Acción
+switching-audio-41	Switching audio...	Cambiando el audio...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	Sonido no disponible
+system-music-game-sounds-mut-43	System music; game sounds muted	Sonido del juego: Silenciado
+music-files-not-installed-44	Music files not installed	No hay archivos de música
+level-u-45	Level %u	Nivel %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	No se encuentra el archivo del juego
+wrong-ipg-47	WRONG .IPG	Archivo del juego incorrecto o dañado
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	Copia tu archivo original del juego
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	en esta carpeta de la tarjeta SD:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	Después vuelve a abrir el juego
+see-diamond-crush-log-51	See diamond-crush.log	Detalles: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	Centro: salir
+not-enough-memory-53	NOT ENOUGH MEMORY	No hay memoria suficiente
+close-other-apps-and-try-aga-54	Close other apps and try again.	Cierra otras apps e inténtalo de nuevo
+missing-gem-textures-55	MISSING GEM TEXTURES	Reinstala el juego

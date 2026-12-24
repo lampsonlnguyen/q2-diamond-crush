@@ -1,0 +1,57 @@
+# Bosanski
+excellent-0	Excellent!	Odlično!
+game-over-1	Game Over	Kraj igre
+final-score-2	Final score	Konačan rezultat
+centre-main-menu-3	Centre: main menu	Sredina: Glavni meni
+practice-complete-4	Practice complete	Vježba završena
+go-5	Go!	Kreni!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	Zamijeni s označenim susjedom
+select-a-highlighted-gem-7	Select a highlighted gem	Izaberi označeni dragulj
+now-find-another-match-of-th-8	Now find another match of three	Sad nađi još tri ista
+well-done-centre-to-return-9	Well done! Centre to return	Bravo! Sredina: nazad
+set-effects-volume-u-10	Set Effects Volume: %u%%	Glasnoća efekata: %u%%
+game-music-s-11	Game Music: %s	Muzika igre: %s
+on-12	On	Uklj.
+off-13	Off	Isklj.
+raise-volume-d-14	Raise Volume: %d%%	Pojačaj: %d%%
+volume-system-15	Volume: System	Glasnoća: Sistem
+brightness-s-16	Brightness: %s	Svjetlina: %s
+minimum-17	Minimum	Minimum
+system-18	System	Sistem
+continue-game-19	Continue Game	Nastavi igru
+resume-game-20	Resume Game	Nastavi igru
+start-classic-game-21	Start Classic Game	Nova igra: Klasika
+start-action-game-22	Start Action Game	Nova igra: Akcija
+volume-23	Volume	Glasnoća
+options-24	Options	Opcije
+help-25	Help	Pomoć
+high-scores-26	High Scores	Najbolji rezultati
+exit-27	Exit	Izađi
+main-menu-28	Main Menu	Glavni meni
+lower-volume-29	Lower Volume	Utišaj
+back-30	Back	Nazad
+audio-source-system-31	Audio Source: System	Izvor zvuka: Muzika Q2
+audio-source-game-32	Audio Source: Game	Izvor zvuka: Igra
+show-hints-on-33	Show Hints: On	Savjeti: Uklj.
+show-hints-off-34	Show Hints: Off	Savjeti: Isklj.
+paused-35	PAUSED	Pauzirano
+volume-36	VOLUME	Glasnoća
+options-37	OPTIONS	Opcije
+high-scores-38	HIGH SCORES	Najbolji rezultati
+classic-39	Classic	Klasika
+action-40	Action	Akcija
+switching-audio-41	Switching audio...	Mijenjam zvuk...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	Zvuk nije dostupan
+system-music-game-sounds-mut-43	System music; game sounds muted	Zvuk igre: Utišano
+music-files-not-installed-44	Music files not installed	Nema muzičkih datoteka
+level-u-45	Level %u	Nivo %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	Datoteka igre nije nađena
+wrong-ipg-47	WRONG .IPG	Pogrešna ili oštećena datoteka igre
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	Kopiraj svoju originalnu datoteku igre
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	u ovu fasciklu na SD kartici:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	Zatim ponovo pokreni igru
+see-diamond-crush-log-51	See diamond-crush.log	Detalji: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	Sredina: izlaz
+not-enough-memory-53	NOT ENOUGH MEMORY	Nema dovoljno memorije
+close-other-apps-and-try-aga-54	Close other apps and try again.	Zatvori druge aplikacije i pokušaj ponovo
+missing-gem-textures-55	MISSING GEM TEXTURES	Ponovo instaliraj igru

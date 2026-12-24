@@ -1,0 +1,57 @@
+# 繁體中文
+excellent-0	Excellent!	太棒了！
+game-over-1	Game Over	遊戲結束
+final-score-2	Final score	最終得分
+centre-main-menu-3	Centre: main menu	中鍵：主選單
+practice-complete-4	Practice complete	練習完成
+go-5	Go!	開始！
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	與旁邊發亮的寶石交換
+select-a-highlighted-gem-7	Select a highlighted gem	選擇一顆發亮的寶石
+now-find-another-match-of-th-8	Now find another match of three	現在再找出三顆相同的寶石
+well-done-centre-to-return-9	Well done! Centre to return	做得好！ 中鍵：返回
+set-effects-volume-u-10	Set Effects Volume: %u%%	音效音量：%u%%
+game-music-s-11	Game Music: %s	遊戲音樂：%s
+on-12	On	開啟
+off-13	Off	常亮
+raise-volume-d-14	Raise Volume: %d%%	調高音量：%d%%
+volume-system-15	Volume: System	音量：系統
+brightness-s-16	Brightness: %s	亮度：%s
+minimum-17	Minimum	最低
+system-18	System	系統
+continue-game-19	Continue Game	繼續遊戲
+resume-game-20	Resume Game	繼續遊戲
+start-classic-game-21	Start Classic Game	新遊戲：經典
+start-action-game-22	Start Action Game	新遊戲：動作
+volume-23	Volume	音量
+options-24	Options	選項
+help-25	Help	說明
+high-scores-26	High Scores	高分榜
+exit-27	Exit	退出
+main-menu-28	Main Menu	主選單
+lower-volume-29	Lower Volume	調低音量
+back-30	Back	返回
+audio-source-system-31	Audio Source: System	聲音來源：Q2 音樂
+audio-source-game-32	Audio Source: Game	聲音來源：遊戲
+show-hints-on-33	Show Hints: On	提示：開啟
+show-hints-off-34	Show Hints: Off	提示：常亮
+paused-35	PAUSED	已暫停
+volume-36	VOLUME	音量
+options-37	OPTIONS	選項
+high-scores-38	HIGH SCORES	高分榜
+classic-39	Classic	經典
+action-40	Action	動作
+switching-audio-41	Switching audio...	正在切換聲音...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	聲音無法使用
+system-music-game-sounds-mut-43	System music; game sounds muted	遊戲聲音：靜音
+music-files-not-installed-44	Music files not installed	沒有音樂檔案
+level-u-45	Level %u	關卡 %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	找不到遊戲檔案
+wrong-ipg-47	WRONG .IPG	遊戲檔案錯誤或已損壞
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	將你自己的原版遊戲檔案
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	複製到 SD 卡的此資料夾：
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	然後重新啟動遊戲
+see-diamond-crush-log-51	See diamond-crush.log	詳情：diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	中鍵：離開
+not-enough-memory-53	NOT ENOUGH MEMORY	記憶體不足
+close-other-apps-and-try-aga-54	Close other apps and try again.	請關閉其他應用程式後重試
+missing-gem-textures-55	MISSING GEM TEXTURES	請重新安裝遊戲

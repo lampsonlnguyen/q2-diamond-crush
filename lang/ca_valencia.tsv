@@ -1,0 +1,57 @@
+# Valencià
+excellent-0	Excellent!	Excel·lent!
+game-over-1	Game Over	Fi del joc
+final-score-2	Final score	Puntuació final
+centre-main-menu-3	Centre: main menu	Centre: Menú principal
+practice-complete-4	Practice complete	Pràctica completada
+go-5	Go!	Endavant!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	Canvia-la amb la gemma il·luminada del costat
+select-a-highlighted-gem-7	Select a highlighted gem	Tria una gemma il·luminada
+now-find-another-match-of-th-8	Now find another match of three	Ara troba tres gemmes iguals més
+well-done-centre-to-return-9	Well done! Centre to return	Ben fet! Centre: enrere
+set-effects-volume-u-10	Set Effects Volume: %u%%	Volum dels efectes: %u%%
+game-music-s-11	Game Music: %s	Música del joc: %s
+on-12	On	Activat
+off-13	Off	Desactivat
+raise-volume-d-14	Raise Volume: %d%%	Apuja el volum: %d%%
+volume-system-15	Volume: System	Volum: Sistema
+brightness-s-16	Brightness: %s	Brillantor: %s
+minimum-17	Minimum	Mínim
+system-18	System	Sistema
+continue-game-19	Continue Game	Continua la partida
+resume-game-20	Resume Game	Continua la partida
+start-classic-game-21	Start Classic Game	Partida nova: Clàssic
+start-action-game-22	Start Action Game	Partida nova: Acció
+volume-23	Volume	Volum
+options-24	Options	Opcions
+help-25	Help	Ajuda
+high-scores-26	High Scores	Millors puntuacions
+exit-27	Exit	Ix
+main-menu-28	Main Menu	Menú principal
+lower-volume-29	Lower Volume	Abaixa el volum
+back-30	Back	Arrere
+audio-source-system-31	Audio Source: System	Font del so: Música del Q2
+audio-source-game-32	Audio Source: Game	Font del so: Joc
+show-hints-on-33	Show Hints: On	Pistes: Activat
+show-hints-off-34	Show Hints: Off	Pistes: Desactivat
+paused-35	PAUSED	En pausa
+volume-36	VOLUME	Volum
+options-37	OPTIONS	Opcions
+high-scores-38	HIGH SCORES	Millors puntuacions
+classic-39	Classic	Clàssic
+action-40	Action	Acció
+switching-audio-41	Switching audio...	S’està canviant l’àudio...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	So no disponible
+system-music-game-sounds-mut-43	System music; game sounds muted	So del joc: Silenciat
+music-files-not-installed-44	Music files not installed	No hi ha fitxers de música
+level-u-45	Level %u	Nivell %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	No s’ha trobat el fitxer del joc
+wrong-ipg-47	WRONG .IPG	Fitxer del joc incorrecte o malmès
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	Copia el teu fitxer original del joc
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	a aquesta carpeta de la targeta SD:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	Després torna a iniciar el joc
+see-diamond-crush-log-51	See diamond-crush.log	Detalls: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	Centre: surt
+not-enough-memory-53	NOT ENOUGH MEMORY	No hi ha prou memòria
+close-other-apps-and-try-aga-54	Close other apps and try again.	Tanca altres aplicacions i torna-ho a provar
+missing-gem-textures-55	MISSING GEM TEXTURES	Reinstal·la el joc

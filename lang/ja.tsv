@@ -1,0 +1,57 @@
+# 日本語
+excellent-0	Excellent!	すばらしい！
+game-over-1	Game Over	ゲームオーバー
+final-score-2	Final score	最終スコア
+centre-main-menu-3	Centre: main menu	センター：メインメニュー
+practice-complete-4	Practice complete	練習完了
+go-5	Go!	スタート！
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	光っている隣の宝石と入れ替える
+select-a-highlighted-gem-7	Select a highlighted gem	光っている宝石を選ぶ
+now-find-another-match-of-th-8	Now find another match of three	もう一度3つそろえてみよう
+well-done-centre-to-return-9	Well done! Centre to return	よくできました！ センター：戻る
+set-effects-volume-u-10	Set Effects Volume: %u%%	効果音の音量：%u%%
+game-music-s-11	Game Music: %s	ゲーム音楽：%s
+on-12	On	オン
+off-13	Off	オフ
+raise-volume-d-14	Raise Volume: %d%%	音量を上げる：%d%%
+volume-system-15	Volume: System	音量：システム
+brightness-s-16	Brightness: %s	明るさ：%s
+minimum-17	Minimum	最小
+system-18	System	システム
+continue-game-19	Continue Game	ゲームを続ける
+resume-game-20	Resume Game	ゲームを続ける
+start-classic-game-21	Start Classic Game	新しいゲーム：クラシック
+start-action-game-22	Start Action Game	新しいゲーム：アクション
+volume-23	Volume	音量
+options-24	Options	オプション
+help-25	Help	ヘルプ
+high-scores-26	High Scores	ハイスコア
+exit-27	Exit	終了
+main-menu-28	Main Menu	メインメニュー
+lower-volume-29	Lower Volume	音量を下げる
+back-30	Back	戻る
+audio-source-system-31	Audio Source: System	音の出力元：Q2の音楽
+audio-source-game-32	Audio Source: Game	音の出力元：ゲーム
+show-hints-on-33	Show Hints: On	ヒント：オン
+show-hints-off-34	Show Hints: Off	ヒント：オフ
+paused-35	PAUSED	一時停止中
+volume-36	VOLUME	音量
+options-37	OPTIONS	オプション
+high-scores-38	HIGH SCORES	ハイスコア
+classic-39	Classic	クラシック
+action-40	Action	アクション
+switching-audio-41	Switching audio...	音声を切り替え中...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	音声を使えません
+system-music-game-sounds-mut-43	System music; game sounds muted	ゲーム音：ミュート
+music-files-not-installed-44	Music files not installed	音楽ファイルがありません
+level-u-45	Level %u	レベル %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	ゲームファイルが見つかりません
+wrong-ipg-47	WRONG .IPG	ゲームファイルが違うか壊れています
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	お持ちの元のゲームファイルを
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	SDカードのこのフォルダーにコピー：
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	その後もう一度ゲームを始めてください
+see-diamond-crush-log-51	See diamond-crush.log	詳細：diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	センター：終了
+not-enough-memory-53	NOT ENOUGH MEMORY	メモリが足りません
+close-other-apps-and-try-aga-54	Close other apps and try again.	他のアプリを閉じて、もう一度お試しください
+missing-gem-textures-55	MISSING GEM TEXTURES	ゲームを再インストールしてください

@@ -1,0 +1,57 @@
+# Français
+excellent-0	Excellent!	Excellent !
+game-over-1	Game Over	Partie terminée
+final-score-2	Final score	Score final
+centre-main-menu-3	Centre: main menu	Centre : Menu principal
+practice-complete-4	Practice complete	Entraînement terminé
+go-5	Go!	Partez !
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	Échangez avec la gemme voisine en surbrillance
+select-a-highlighted-gem-7	Select a highlighted gem	Choisissez une gemme en surbrillance
+now-find-another-match-of-th-8	Now find another match of three	Trouvez maintenant trois autres gemmes
+well-done-centre-to-return-9	Well done! Centre to return	Bien joué ! Centre : retour
+set-effects-volume-u-10	Set Effects Volume: %u%%	Volume des effets : %u%%
+game-music-s-11	Game Music: %s	Musique du jeu : %s
+on-12	On	Activé
+off-13	Off	Désactivé
+raise-volume-d-14	Raise Volume: %d%%	Augmenter le volume : %d%%
+volume-system-15	Volume: System	Volume : Système
+brightness-s-16	Brightness: %s	Luminosité : %s
+minimum-17	Minimum	Minimum
+system-18	System	Système
+continue-game-19	Continue Game	Continuer la partie
+resume-game-20	Resume Game	Continuer la partie
+start-classic-game-21	Start Classic Game	Nouvelle partie : Classique
+start-action-game-22	Start Action Game	Nouvelle partie : Action
+volume-23	Volume	Volume
+options-24	Options	Options
+help-25	Help	Aide
+high-scores-26	High Scores	Meilleurs scores
+exit-27	Exit	Quitter
+main-menu-28	Main Menu	Menu principal
+lower-volume-29	Lower Volume	Baisser le volume
+back-30	Back	Retour
+audio-source-system-31	Audio Source: System	Source du son : Musique du Q2
+audio-source-game-32	Audio Source: Game	Source du son : Jeu
+show-hints-on-33	Show Hints: On	Astuces : Activé
+show-hints-off-34	Show Hints: Off	Astuces : Désactivé
+paused-35	PAUSED	Pause
+volume-36	VOLUME	Volume
+options-37	OPTIONS	Options
+high-scores-38	HIGH SCORES	Meilleurs scores
+classic-39	Classic	Classique
+action-40	Action	Action
+switching-audio-41	Switching audio...	Changement du son...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	Son indisponible
+system-music-game-sounds-mut-43	System music; game sounds muted	Son du jeu : Muet
+music-files-not-installed-44	Music files not installed	Aucun fichier de musique
+level-u-45	Level %u	Niveau %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	Fichier du jeu introuvable
+wrong-ipg-47	WRONG .IPG	Fichier du jeu incorrect ou abîmé
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	Copiez votre fichier original du jeu
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	dans ce dossier de la carte SD :
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	Puis relancez le jeu
+see-diamond-crush-log-51	See diamond-crush.log	Détails : diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	Centre : quitter
+not-enough-memory-53	NOT ENOUGH MEMORY	Mémoire insuffisante
+close-other-apps-and-try-aga-54	Close other apps and try again.	Fermez d’autres apps et réessayez
+missing-gem-textures-55	MISSING GEM TEXTURES	Réinstallez le jeu

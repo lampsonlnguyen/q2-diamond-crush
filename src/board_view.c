@@ -1,4 +1,5 @@
 /* Native compatibility renderer using player-supplied original RO backgrounds and local gem textures. */
+#include "say.h"
 #include "ps.h"
 #include "ro.h"
 #include "mode.h"
@@ -306,13 +307,13 @@ typedef struct { const char *label; int action; } MenuEntry;
 static unsigned menu_entries(MenuEntry *e,int page,int active,int hints){
  unsigned n=0;
  #define ADD(label_,action_) do { e[n++]=(MenuEntry){label_,action_}; } while(0)
- static char vol[40],track[40],master[40],bright[40];
- snprintf(vol,sizeof vol,"Set Effects Volume: %u%%",effects*100/256);
- snprintf(track,sizeof track,"Game Music: %s",music?"On":"Off");
+ static char vol[96],track[96],master[96],bright[96];
+ snprintf(vol,sizeof vol,F("Set Effects Volume: %u%%"),effects*100/256);
+ snprintf(track,sizeof track,F("Game Music: %s"),T(music?"On":"Off"));
  int sysvol=platform_volume();
- if(sysvol>=0)snprintf(master,sizeof master,"Raise Volume: %d%%",sysvol);
- else snprintf(master,sizeof master,"Volume: System");
- snprintf(bright,sizeof bright,"Brightness: %s",platform_dim()?"Minimum":"System");
+ if(sysvol>=0)snprintf(master,sizeof master,F("Raise Volume: %d%%"),sysvol);
+ else snprintf(master,sizeof master,"%s",T("Volume: System"));
+ snprintf(bright,sizeof bright,F("Brightness: %s"),T(platform_dim()?"Minimum":"System"));
  if(page==MENU_MAIN){
   if(active)ADD("Continue Game",ACT_CONTINUE);
   ADD("Start Classic Game",ACT_CLASSIC);ADD("Start Action Game",ACT_ACTION);
@@ -450,7 +451,7 @@ int game_main(void){
      else if(act==ACT_HELP){
       if(tutorial_begin(&lesson,&s)){meter_reset();scene_load(1);game_hint(&s.game,&cursor,0);armed=0;travel=0;touch_origin=64;gain_until=0;menu=0;last=now_us();}
      }
-     else if(act==ACT_SCORES){char label[128];snprintf(label,sizeof label,"Classic: %llu\nAction: %llu",(unsigned long long)state.best[0],(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
+     else if(act==ACT_SCORES){char label[192];snprintf(label,sizeof label,"%s: %llu\n%s: %llu",T("Classic"),(unsigned long long)state.best[0],T("Action"),(unsigned long long)state.best[1]);help=1;message("HIGH SCORES",label);}
      else if(act==ACT_CONTINUE){if(pause||state.active){if(!pause){s=state.session;scene_load(s.level);meter_reset();}menu=0;pause=0;page=MENU_MAIN;armed=0;touch_origin=64;last=now_us();last_checkpoint=last;}}
      else if(act==ACT_MAIN){checkpoint(&state,&s,hints);pause=0;page=MENU_MAIN;item=0;}
      else if(act==ACT_VOLUME||act==ACT_OPTIONS){parent=page;parent_item=item;page=act==ACT_VOLUME?MENU_VOLUME:MENU_OPTIONS;item=0;travel=0;}
@@ -511,7 +512,7 @@ int game_main(void){
     else logf_("Cascade limit reached; move rolled back");
     if(moved==1||s.over)checkpoint(&state,&s,hints);
     if(s.action&&!s.over&&before_drain>2000&&s.bonus<=2000)cue(CUE_WARNING);
-    if(s.level>level&&!s.over){cue(CUE_EXCELLENT);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){compose(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[24];snprintf(lev,sizeof lev,"Level %u",s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over){cue(s.action?CUE_TIMEUP:CUE_NO_MOVES);cue(CUE_GAMEOVER);}last=now_us();armed=0;}else{selected=cursor;armed=1;cue(CUE_SELECT);}dirty=1;}
+    if(s.level>level&&!s.over){cue(CUE_EXCELLENT);scene_load(s.level);for(int wait=0;wait<16&&!quit_asked();wait++){compose(&s,cursor,0,selected,0);rect(70,112,235,84,0x14143b,215);rect_frame(70,112,235,84,0xdcc8ff,256);if(original_ready()){original_message(fb,187,122,165,256);original_number(fb,187,157,s.level,210);}else {char lev[96];snprintf(lev,sizeof lev,F("Level %u"),s.level);menu_text(fb,lev,187,145,0xffffff);}sparkle(91,130,3+wait%4,0xffffff,256);sparkle(281,176,3+wait%4,0xffffff,256);present(fb);sleep_us(25000);}}if(s.over){cue(s.action?CUE_TIMEUP:CUE_NO_MOVES);cue(CUE_GAMEOVER);}last=now_us();armed=0;}else{selected=cursor;armed=1;cue(CUE_SELECT);}dirty=1;}
   }
   if(quit_asked())break;
   if(!help){

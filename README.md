@@ -10,6 +10,10 @@ Download the tested CI artifact from Actions (or an official tagged release), un
 
 Classic and Action modes, automatic saves, best scores, hints, sound effects, optional music. Use the wheel to move, Centre to select/swap, Return to pause. Touch two adjacent gems to swap. See [optional music setup](docs/music.md).
 
+## Languages
+
+Diamond Crush shows the language Q2 Pod is set to (System settings → Language), in 33 languages besides English. Words drawn as pictures in your own game file (Excellent, Game Over) stay in English. [lang/README.md](lang/README.md) says how to correct a translation.
+
 ## Build
 `make check && make app && make preview`, then `./build.sh` and `python3 tools/check_package.py dist/q2-diamond-crush.zip`. Requires Clang, LLD, GCC, Python, zip and ALSA development files on Linux. Tag `vX.Y.Z` to run the official release workflow only after the exact approved title.dct is committed; the release validator requires it.
 

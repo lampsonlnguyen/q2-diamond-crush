@@ -1,0 +1,57 @@
+# ภาษาไทย
+excellent-0	Excellent!	ยอดเยี่ยม!
+game-over-1	Game Over	จบเกม
+final-score-2	Final score	คะแนนสุดท้าย
+centre-main-menu-3	Centre: main menu	ปุ่มกลาง: เมนูหลัก
+practice-complete-4	Practice complete	ฝึกเสร็จแล้ว
+go-5	Go!	ลุย!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	สลับกับอัญมณีข้าง ๆ ที่สว่าง
+select-a-highlighted-gem-7	Select a highlighted gem	เลือกอัญมณีที่สว่าง
+now-find-another-match-of-th-8	Now find another match of three	ทีนี้หาอีกสามเม็ดที่เหมือนกัน
+well-done-centre-to-return-9	Well done! Centre to return	เก่งมาก! ปุ่มกลาง: กลับ
+set-effects-volume-u-10	Set Effects Volume: %u%%	ระดับเสียงเอฟเฟกต์: %u%%
+game-music-s-11	Game Music: %s	เพลงในเกม: %s
+on-12	On	เปิด
+off-13	Off	ปิด
+raise-volume-d-14	Raise Volume: %d%%	เพิ่มเสียง: %d%%
+volume-system-15	Volume: System	ระดับเสียง: ระบบ
+brightness-s-16	Brightness: %s	ความสว่าง: %s
+minimum-17	Minimum	ต่ำสุด
+system-18	System	ระบบ
+continue-game-19	Continue Game	เล่นต่อ
+resume-game-20	Resume Game	เล่นต่อ
+start-classic-game-21	Start Classic Game	เกมใหม่: คลาสสิก
+start-action-game-22	Start Action Game	เกมใหม่: แอ็กชัน
+volume-23	Volume	ระดับเสียง
+options-24	Options	ตัวเลือก
+help-25	Help	วิธีใช้
+high-scores-26	High Scores	คะแนนสูงสุด
+exit-27	Exit	ออก
+main-menu-28	Main Menu	เมนูหลัก
+lower-volume-29	Lower Volume	ลดเสียง
+back-30	Back	กลับ
+audio-source-system-31	Audio Source: System	แหล่งเสียง: เพลงของ Q2
+audio-source-game-32	Audio Source: Game	แหล่งเสียง: เกม
+show-hints-on-33	Show Hints: On	คำใบ้: เปิด
+show-hints-off-34	Show Hints: Off	คำใบ้: ปิด
+paused-35	PAUSED	หยุดชั่วคราว
+volume-36	VOLUME	ระดับเสียง
+options-37	OPTIONS	ตัวเลือก
+high-scores-38	HIGH SCORES	คะแนนสูงสุด
+classic-39	Classic	คลาสสิก
+action-40	Action	แอ็กชัน
+switching-audio-41	Switching audio...	กำลังสลับเสียง...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	ใช้เสียงไม่ได้
+system-music-game-sounds-mut-43	System music; game sounds muted	เสียงเกม: ปิดเสียง
+music-files-not-installed-44	Music files not installed	ไม่มีไฟล์เพลง
+level-u-45	Level %u	ด่าน %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	ไม่พบไฟล์เกม
+wrong-ipg-47	WRONG .IPG	ไฟล์เกมผิดหรือเสียหาย
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	คัดลอกไฟล์เกมต้นฉบับของคุณ
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	ไปยังโฟลเดอร์นี้ในการ์ด SD:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	แล้วเริ่มเกมอีกครั้ง
+see-diamond-crush-log-51	See diamond-crush.log	รายละเอียด: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	ปุ่มกลาง: ออก
+not-enough-memory-53	NOT ENOUGH MEMORY	หน่วยความจำไม่พอ
+close-other-apps-and-try-aga-54	Close other apps and try again.	ปิดแอปอื่นแล้วลองอีกครั้ง
+missing-gem-textures-55	MISSING GEM TEXTURES	ติดตั้งเกมใหม่

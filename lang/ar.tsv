@@ -1,0 +1,57 @@
+# العربية
+excellent-0	Excellent!	ممتاز!
+game-over-1	Game Over	انتهت اللعبة
+final-score-2	Final score	النتيجة النهائية
+centre-main-menu-3	Centre: main menu	المركز: القائمة الرئيسية
+practice-complete-4	Practice complete	اكتمل التدريب
+go-5	Go!	انطلق!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	بدّلها مع الجوهرة المضيئة المجاورة
+select-a-highlighted-gem-7	Select a highlighted gem	اختر جوهرة مضيئة
+now-find-another-match-of-th-8	Now find another match of three	ابحث الآن عن ثلاث متطابقة أخرى
+well-done-centre-to-return-9	Well done! Centre to return	أحسنت! المركز: رجوع
+set-effects-volume-u-10	Set Effects Volume: %u%%	صوت المؤثرات: %u%%
+game-music-s-11	Game Music: %s	موسيقى اللعبة: %s
+on-12	On	تشغيل
+off-13	Off	إيقاف
+raise-volume-d-14	Raise Volume: %d%%	رفع الصوت: %d%%
+volume-system-15	Volume: System	مستوى الصوت: النظام
+brightness-s-16	Brightness: %s	السطوع: %s
+minimum-17	Minimum	الأدنى
+system-18	System	النظام
+continue-game-19	Continue Game	متابعة اللعب
+resume-game-20	Resume Game	متابعة اللعب
+start-classic-game-21	Start Classic Game	لعبة جديدة: كلاسيكي
+start-action-game-22	Start Action Game	لعبة جديدة: أكشن
+volume-23	Volume	مستوى الصوت
+options-24	Options	خيارات
+help-25	Help	مساعدة
+high-scores-26	High Scores	أعلى النتائج
+exit-27	Exit	خروج
+main-menu-28	Main Menu	القائمة الرئيسية
+lower-volume-29	Lower Volume	خفض الصوت
+back-30	Back	رجوع
+audio-source-system-31	Audio Source: System	مصدر الصوت: موسيقى Q2
+audio-source-game-32	Audio Source: Game	مصدر الصوت: اللعبة
+show-hints-on-33	Show Hints: On	التلميحات: تشغيل
+show-hints-off-34	Show Hints: Off	التلميحات: إيقاف
+paused-35	PAUSED	متوقف مؤقتا
+volume-36	VOLUME	مستوى الصوت
+options-37	OPTIONS	خيارات
+high-scores-38	HIGH SCORES	أعلى النتائج
+classic-39	Classic	كلاسيكي
+action-40	Action	أكشن
+switching-audio-41	Switching audio...	جارٍ تبديل الصوت...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	الصوت غير متاح
+system-music-game-sounds-mut-43	System music; game sounds muted	صوت اللعبة: مكتوم
+music-files-not-installed-44	Music files not installed	لا توجد ملفات موسيقى
+level-u-45	Level %u	المستوى %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	ملف اللعبة غير موجود
+wrong-ipg-47	WRONG .IPG	ملف اللعبة خاطئ أو تالف
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	انسخ ملف لعبتك الأصلي
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	إلى هذا المجلد على بطاقة SD:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	ثم ابدأ اللعبة مرة أخرى
+see-diamond-crush-log-51	See diamond-crush.log	التفاصيل: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	المركز: خروج
+not-enough-memory-53	NOT ENOUGH MEMORY	الذاكرة غير كافية
+close-other-apps-and-try-aga-54	Close other apps and try again.	أغلق التطبيقات الأخرى وحاول مجددًا
+missing-gem-textures-55	MISSING GEM TEXTURES	أعد تثبيت اللعبة

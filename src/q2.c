@@ -29,13 +29,14 @@
 #include <unistd.h>
 
 #include "ps.h"
+#include "say.h"
 #include "panel.h"
 #include "memory_stats.h"
 #include "original.h"
 #include "card_controls.h"
 #include "pad_input.h"
 
-#define VERSION "1.2.1"
+#define VERSION "1.3.0"
 #define APP_DIR "/mnt/mmc/.diamond-crush"
 #define INPUT_SOCK "/tmp/q2-diamond-crush.input.sock"
 #define LOG_FILE "diamond-crush.log"
@@ -217,7 +218,18 @@ static void text_frame(unsigned *dst, const char *title, const char *body) {
 
 void message(const char *title, const char *body) {
     static uint32_t frame[VIEW_W * VIEW_H];
-    text_frame((unsigned *)frame, title, body);
+    if (q2l_on()) {   /* the body's lines, translated, in the middle */
+        char line[192];
+        memset(frame, 0, sizeof frame);
+        say(frame, VIEW_W, VIEW_H, title, VIEW_W / 2, 100, 15, 330, 0xff6ab4, 0xffffffff);
+        for (int y = 140; *body && y < VIEW_H - 40; y += 24) {
+            const char *end = strchr(body, '\n');
+            size_t n = end ? (size_t)(end - body) : strlen(body);
+            snprintf(line, sizeof line, "%.*s", (int)n, body);
+            say(frame, VIEW_W, VIEW_H, line, VIEW_W / 2, y, 15, 350, 0xd0d0d8, 0xffffffff);
+            body += n + !!end;
+        }
+    } else text_frame((unsigned *)frame, title, body);
     present(frame);
     present(frame); /* both pages */
 }
@@ -377,6 +389,7 @@ int main(int argc, char **argv) {
     printf("diamond-crush %s: started in %s, sound %s %s\n", VERSION, dir, argc > 1 ? argv[1] : "-",
            argc > 2 ? argv[2] : "-");
 
+    say_init();
     if (!fb_open()) {
         fprintf(stderr, "No Q2 framebuffer: fd %d, %u x %u, virtual %u, %u bpp, red at %u, line %u, "
                         "%u bytes (errno %d)\n", fbd.fd, fbd.var[0], fbd.var[1], fbd.var[3], fbd.var[6],
@@ -393,7 +406,7 @@ int main(int argc, char **argv) {
         char body[320];
         snprintf(body, sizeof body, "The game needs about %d MB of free memory and only %ld MB is free now.\n\n"
                  "Stop other card apps (Streaming) and try again.", MIN_AVAIL_MB, avail / 1024);
-        message("NOT ENOUGH MEMORY", body);
+        message("NOT ENOUGH MEMORY", q2l_on() ? "Close other apps and try again." : body);
         for (int i = 0; i < 600 && !quit_flag; ++i) usleep(50000);
         cleanup();
         return 0;

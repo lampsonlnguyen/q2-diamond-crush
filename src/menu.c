@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "say.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -61,8 +62,14 @@ int menu_text_width(const char *s,int uppercase){
  for(;*s;s++){unsigned c=letter((unsigned char)*s,uppercase);if(c>=32&&c<127)width+=fw[c-32];}
  return width;
 }
-static void text(uint32_t *dst,const char *s,int cx,int y,uint32_t color,int uppercase){
- int x=cx-menu_text_width(s,uppercase)/2;
+/* Returns the width drawn. In another language than English a long line shrinks to its place: the
+ * screen, or on the board (centre 220) the panel there. */
+static int text(uint32_t *dst,const char *s,int cx,int y,uint32_t color,int uppercase){
+ int side=cx<W-cx?cx:W-cx,room=uppercase?MENU_WIDTH-44:cx==220?228:2*side-8;
+ int width=say(dst,W,H,s,cx,y,15,room,color,0x09051b);
+ if(width)return width;
+ width=menu_text_width(s,uppercase);
+ int x=cx-width/2;
  for(;*s;s++){
   unsigned c=letter((unsigned char)*s,uppercase);if(c<32||c>=127)continue;c-=32;
   for(int j=0;j<18;j++)for(int i=0;i<20;i++){
@@ -70,6 +77,7 @@ static void text(uint32_t *dst,const char *s,int cx,int y,uint32_t color,int upp
   }
   x+=fw[c];
  }
+ return width;
 }
 void menu_text(uint32_t *dst,const char *s,int cx,int y,uint32_t color){text(dst,s,cx,y,color,0);}
 int menu_row_y(unsigned count,unsigned row){
@@ -100,9 +108,8 @@ void menu_button(uint32_t *dst,const char *s,unsigned count,unsigned row,int sel
    if(ax+ay<=4)dot(dst,MENU_LEFT+15+i,y+9+j,j<0?0xffefb0:0xc18b42,255);
   }
  }
- text(dst,s,MENU_CENTER,y,color,1);
+ int width=text(dst,s,MENU_CENTER,y,color,1);
  if(selected){
-  int width=menu_text_width(s,1);
   if(width>MENU_WIDTH-4)width=MENU_WIDTH-4;
   int x=MENU_CENTER-width/2;
   for(int i=0;i<width;i++)dot(dst,x+i,y+19,0xe8b85c,255);
@@ -201,7 +208,14 @@ void menu_resource_notice(uint32_t *dst,ResourceNotice notice){
  }
  menu_text(dst,"Diamond Crush",MENU_CENTER,27,0xe4eeff);
  text(dst,headings[notice],MENU_CENTER,77,0xffffff,1);
- if(notice==NOTICE_WRONG_IPG){
+ if(q2l_on()&&notice!=NOTICE_NO_GEMS){   /* the same steps for a missing and a wrong file */
+  menu_text(dst,lines[NOTICE_NO_IPG][0],MENU_CENTER,117,0xe1e8ff);
+  menu_text(dst,"Bejeweled 1.0.ipg",MENU_CENTER,136,0xffffff);
+  menu_text(dst,lines[NOTICE_NO_IPG][1],MENU_CENTER,158,0xe1e8ff);
+  menu_text(dst,lines[NOTICE_NO_IPG][2],MENU_CENTER,207,0xe1e8ff);
+ }else if(q2l_on()){
+  menu_text(dst,"See diamond-crush.log",MENU_CENTER,136,0xe1e8ff);
+ }else if(notice==NOTICE_WRONG_IPG){
   for(int i=0;i<4;i++)menu_text(dst,lines[notice][i],MENU_CENTER,117+i*19,0xe1e8ff);
  }else{
   menu_text(dst,lines[notice][0],MENU_CENTER,117,0xe1e8ff);
@@ -209,11 +223,11 @@ void menu_resource_notice(uint32_t *dst,ResourceNotice notice){
   if(notice==NOTICE_NO_IPG)menu_text(dst,lines[notice][2],MENU_CENTER,202,0xe1e8ff);
   else menu_text(dst,lines[notice][2],MENU_CENTER,155,0xe1e8ff);
  }
- int path_y=notice==NOTICE_WRONG_IPG?198:notice==NOTICE_NO_GEMS?181:164;
- int path_width=menu_text_width("/.diamond-crush",0)+24;
+ int path_y=q2l_on()&&notice!=NOTICE_NO_GEMS?181:notice==NOTICE_WRONG_IPG?198:notice==NOTICE_NO_GEMS?181:164;
+ int path_width=(q2l_on()?q2l_width("/.diamond-crush",15):menu_text_width("/.diamond-crush",0))+24;
  for(int y=path_y-1;y<path_y+21;y++)for(int x=MENU_CENTER-path_width/2;x<MENU_CENTER+(path_width+1)/2;x++)
   dst[y*W+x]=0x293b70;
  menu_text(dst,"/.diamond-crush",MENU_CENTER,path_y,0xffffff);
- menu_text(dst,notice==NOTICE_NO_GEMS?"See diamond-crush.log":"Return or Centre to leave",MENU_CENTER,241,0xc3d2f5);
- if(notice==NOTICE_NO_GEMS)menu_text(dst,"Return or Centre to leave",MENU_CENTER,275,0xc3d2f5);
+ menu_text(dst,notice==NOTICE_NO_GEMS&&!q2l_on()?"See diamond-crush.log":"Return or Centre to leave",MENU_CENTER,241,0xc3d2f5);
+ if(notice==NOTICE_NO_GEMS&&!q2l_on())menu_text(dst,"Return or Centre to leave",MENU_CENTER,275,0xc3d2f5);
 }

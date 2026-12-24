@@ -52,5 +52,8 @@ if [ -f card/title.dct ]; then cp card/title.dct dist/.diamond-crush/; fi
 cp card/gems-cc0.dct card/gems-cc0.json dist/.diamond-crush/
 cp LICENSE-ChallengerDeep.txt LICENSE dist/.diamond-crush/
 cp card/README.txt dist/.diamond-crush/README.txt
-cd dist && zip -q q2-diamond-crush.zip .diamond-crush/* && cd ..
+python3 tools/langpack.py check
+mkdir dist/.diamond-crush/lang
+cp lang/*.q2l dist/.diamond-crush/lang/
+cd dist && zip -qrD q2-diamond-crush.zip .diamond-crush && cd ..
 echo "built: build/q2-diamond-crush ($(wc -c < build/q2-diamond-crush) bytes), card folder: dist/.diamond-crush"

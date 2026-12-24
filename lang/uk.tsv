@@ -1,0 +1,57 @@
+# Українська
+excellent-0	Excellent!	Чудово!
+game-over-1	Game Over	Гру закінчено
+final-score-2	Final score	Підсумок
+centre-main-menu-3	Centre: main menu	Центр: Головне меню
+practice-complete-4	Practice complete	Тренування завершено
+go-5	Go!	Вперед!
+swap-with-the-highlighted-ne-6	Swap with the highlighted neighbor	Поміняйте з підсвіченим сусідом
+select-a-highlighted-gem-7	Select a highlighted gem	Виберіть підсвічений камінь
+now-find-another-match-of-th-8	Now find another match of three	Тепер знайдіть ще три однакові
+well-done-centre-to-return-9	Well done! Centre to return	Молодець! Центр: назад
+set-effects-volume-u-10	Set Effects Volume: %u%%	Гучність ефектів: %u%%
+game-music-s-11	Game Music: %s	Музика гри: %s
+on-12	On	Увімкнено
+off-13	Off	Вимкнено
+raise-volume-d-14	Raise Volume: %d%%	Гучніше: %d%%
+volume-system-15	Volume: System	Гучність: Система
+brightness-s-16	Brightness: %s	Яскравість: %s
+minimum-17	Minimum	Мінімум
+system-18	System	Система
+continue-game-19	Continue Game	Продовжити гру
+resume-game-20	Resume Game	Продовжити гру
+start-classic-game-21	Start Classic Game	Нова гра: Класика
+start-action-game-22	Start Action Game	Нова гра: Екшн
+volume-23	Volume	Гучність
+options-24	Options	Параметри
+help-25	Help	Довідка
+high-scores-26	High Scores	Рекорди
+exit-27	Exit	Вийти
+main-menu-28	Main Menu	Головне меню
+lower-volume-29	Lower Volume	Тихіше
+back-30	Back	Назад
+audio-source-system-31	Audio Source: System	Джерело звуку: Музика Q2
+audio-source-game-32	Audio Source: Game	Джерело звуку: Гра
+show-hints-on-33	Show Hints: On	Підказки: Увімкнено
+show-hints-off-34	Show Hints: Off	Підказки: Вимкнено
+paused-35	PAUSED	Пауза
+volume-36	VOLUME	Гучність
+options-37	OPTIONS	Параметри
+high-scores-38	HIGH SCORES	Рекорди
+classic-39	Classic	Класика
+action-40	Action	Екшн
+switching-audio-41	Switching audio...	Перемикання звуку...
+audio-unavailable-switch-sou-42	Audio unavailable; switch source	Звук недоступний
+system-music-game-sounds-mut-43	System music; game sounds muted	Звук гри: Без звуку
+music-files-not-installed-44	Music files not installed	Немає файлів музики
+level-u-45	Level %u	Рівень %u
+no-bejeweled-ipg-46	NO BEJEWELED .IPG	Файл гри не знайдено
+wrong-ipg-47	WRONG .IPG	Неправильний або пошкоджений файл гри
+copy-your-bejeweled-1-0-ipg-48	Copy your Bejeweled 1.0.ipg	Скопіюйте свій оригінальний файл гри
+into-this-folder-on-the-sd-c-49	into this folder on the SD card:	у цю папку на SD-картці:
+then-start-diamond-crush-aga-50	Then start Diamond Crush again.	Потім запустіть гру знову
+see-diamond-crush-log-51	See diamond-crush.log	Докладніше: diamond-crush.log
+return-or-centre-to-leave-52	Return or Centre to leave	Центр: вийти
+not-enough-memory-53	NOT ENOUGH MEMORY	Бракує пам’яті
+close-other-apps-and-try-aga-54	Close other apps and try again.	Закрийте інші програми й повторіть
+missing-gem-textures-55	MISSING GEM TEXTURES	Перевстановіть гру
